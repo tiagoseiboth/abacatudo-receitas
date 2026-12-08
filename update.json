@@ -1,0 +1,16 @@
+{
+  "versionCode": 6,
+  "versionName": "2.1.0",
+  "tag": "v2.1.0",
+  "publishedAt": "2026-12-08T17:24:34Z",
+  "apkUrl": "https://github.com/tiagoseiboth/abacatudo-receitas/releases/download/v2.1.0/abacatudo-receitas-v2.1.0.apk",
+  "apkSizeBytes": 16485878,
+  "apkSha256": "7020ebf3843ff88a53054cc23eb4328ba6b8bc46580248ad0bba437ba7db0202",
+  "releaseUrl": "https://github.com/tiagoseiboth/abacatudo-receitas/releases/tag/v2.1.0",
+  "changelog": [
+    "Verificação automática de atualização ao abrir o app via GitHub",
+    "Download com barra de progresso, validação SHA-256 e instalação guiada sem perder dados",
+    "Seção Atualizações do app na aba Perfil com verificação manual",
+    "Inclui todas as correções da v2.0.3 (conectividade Wi-Fi, Gemini, tabela TACO 4ª ed e Open Food Facts)"
+  ]
+}

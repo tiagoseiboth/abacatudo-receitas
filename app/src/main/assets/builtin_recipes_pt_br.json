@@ -1,0 +1,2596 @@
+{
+  "recipes": [
+    {
+      "title": "Panqueca de Banana e Aveia",
+      "category": "Café da Manhã",
+      "servingsYield": 1.0,
+      "prepInstructions": "Amasse a banana prata em uma tigela, misture o ovo inteiro, a aveia em flocos e a canela até formar massa homogênea. Unte levemente a frigideira com azeite e doure dos dois lados em fogo baixo.",
+      "ingredients": [
+        {
+          "foodName": "Banana prata crua",
+          "displayName": "Banana prata",
+          "amountInGrams": 70.0,
+          "displayUnit": "unidade",
+          "displayQuantity": 1.0
+        },
+        {
+          "foodName": "Ovo de galinha inteiro cru",
+          "displayName": "Ovo inteiro",
+          "amountInGrams": 50.0,
+          "displayUnit": "unidade",
+          "displayQuantity": 1.0
+        },
+        {
+          "foodName": "Aveia em flocos",
+          "displayName": "Aveia em flocos",
+          "amountInGrams": 30.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 2.0
+        },
+        {
+          "foodName": "Canela em pó",
+          "displayName": "Canela em pó",
+          "amountInGrams": 2.0,
+          "displayUnit": "colher de chá",
+          "displayQuantity": 0.5
+        },
+        {
+          "foodName": "Azeite de oliva extravirgem",
+          "displayName": "Azeite de oliva",
+          "amountInGrams": 3.0,
+          "displayUnit": "colher de chá",
+          "displayQuantity": 0.5
+        }
+      ],
+      "proteinType": "OVOS"
+    },
+    {
+      "title": "Tapioca Cremosa com Queijo Minas e Tomate",
+      "category": "Café da Manhã",
+      "servingsYield": 1.0,
+      "prepInstructions": "Espalhe a goma de tapioca hidratada em frigideira pré-aquecida até firmar. Recheie com queijo minas frescal fatiado, tomate picado e orégano, dobre ao meio e sirva quente.",
+      "ingredients": [
+        {
+          "foodName": "Goma de tapioca hidratada",
+          "displayName": "Goma de tapioca",
+          "amountInGrams": 60.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 3.0
+        },
+        {
+          "foodName": "Queijo minas frescal",
+          "displayName": "Queijo minas frescal",
+          "amountInGrams": 45.0,
+          "displayUnit": "fatia",
+          "displayQuantity": 1.5
+        },
+        {
+          "foodName": "Tomate maduro cru",
+          "displayName": "Tomate picado",
+          "amountInGrams": 40.0,
+          "displayUnit": "fatia",
+          "displayQuantity": 2.5
+        }
+      ],
+      "proteinType": null
+    },
+    {
+      "title": "Cuscuz Nordestino com Frango e Requeijão Light",
+      "category": "Café da Manhã",
+      "servingsYield": 1.0,
+      "prepInstructions": "Aqueça o cuscuz de milho já cozido na cuscuzeira ou micro-ondas. Sirva com o frango desfiado temperado e finalize com uma colher de requeijão light por cima.",
+      "ingredients": [
+        {
+          "foodName": "Cuscuz de milho cozido",
+          "displayName": "Cuscuz de milho cozido",
+          "amountInGrams": 150.0,
+          "displayUnit": "xícara",
+          "displayQuantity": 1.0
+        },
+        {
+          "foodName": "Peito de frango cozido desfiado",
+          "displayName": "Peito de frango desfiado",
+          "amountInGrams": 80.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 3.0
+        },
+        {
+          "foodName": "Requeijão cremoso light",
+          "displayName": "Requeijão cremoso light",
+          "amountInGrams": 20.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 1.0
+        }
+      ],
+      "proteinType": "AVES"
+    },
+    {
+      "title": "Torrada Integral com Abacate e Ovo Pochê",
+      "category": "Café da Manhã",
+      "servingsYield": 1.0,
+      "prepInstructions": "Toste as fatias de pão integral. Amasse o abacate com gotas de limão e sal, espalhe sobre o pão e cubra com o ovo cozido ou pochê.",
+      "ingredients": [
+        {
+          "foodName": "Pão de forma integral",
+          "displayName": "Pão de forma integral",
+          "amountInGrams": 50.0,
+          "displayUnit": "fatia",
+          "displayQuantity": 2.0
+        },
+        {
+          "foodName": "Abacate cru",
+          "displayName": "Abacate amassado",
+          "amountInGrams": 60.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 2.5
+        },
+        {
+          "foodName": "Ovo de galinha inteiro cozido",
+          "displayName": "Ovo cozido",
+          "amountInGrams": 50.0,
+          "displayUnit": "unidade",
+          "displayQuantity": 1.0
+        },
+        {
+          "foodName": "Limão tahiti suco",
+          "displayName": "Suco de limão",
+          "amountInGrams": 5.0,
+          "displayUnit": "colher de chá",
+          "displayQuantity": 1.0
+        }
+      ],
+      "proteinType": "OVOS"
+    },
+    {
+      "title": "Omelete Verde de Espinafre e Ricota",
+      "category": "Café da Manhã",
+      "servingsYield": 1.0,
+      "prepInstructions": "Bata os ovos com as claras extras, misture o espinafre picado e a ricota esfarelada. Cozinhe em frigideira antiaderente untada com azeite até dourar.",
+      "ingredients": [
+        {
+          "foodName": "Ovo de galinha inteiro cru",
+          "displayName": "Ovos inteiros",
+          "amountInGrams": 100.0,
+          "displayUnit": "unidade",
+          "displayQuantity": 2.0
+        },
+        {
+          "foodName": "Clara de ovo crua",
+          "displayName": "Clara de ovo",
+          "amountInGrams": 66.0,
+          "displayUnit": "unidade",
+          "displayQuantity": 2.0
+        },
+        {
+          "foodName": "Espinafre cru",
+          "displayName": "Folhas de espinafre",
+          "amountInGrams": 30.0,
+          "displayUnit": "xícara",
+          "displayQuantity": 1.0
+        },
+        {
+          "foodName": "Queijo ricota fresca",
+          "displayName": "Ricota fresca",
+          "amountInGrams": 40.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 2.0
+        },
+        {
+          "foodName": "Azeite de oliva extravirgem",
+          "displayName": "Azeite de oliva",
+          "amountInGrams": 4.5,
+          "displayUnit": "colher de chá",
+          "displayQuantity": 1.0
+        }
+      ],
+      "proteinType": "OVOS"
+    },
+    {
+      "title": "Overnight Oats de Morango com Chia",
+      "category": "Café da Manhã",
+      "servingsYield": 1.0,
+      "prepInstructions": "Em um pote com tampa, misture a aveia, a chia, o leite desnatado e o iogurte. Deixe na geladeira durante a noite e finalize pela manhã com morangos picados e mel.",
+      "ingredients": [
+        {
+          "foodName": "Aveia em flocos",
+          "displayName": "Aveia em flocos",
+          "amountInGrams": 40.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 2.5
+        },
+        {
+          "foodName": "Chia em sementes",
+          "displayName": "Sementes de chia",
+          "amountInGrams": 10.0,
+          "displayUnit": "colher de chá",
+          "displayQuantity": 2.0
+        },
+        {
+          "foodName": "Leite desnatado",
+          "displayName": "Leite desnatado",
+          "amountInGrams": 120.0,
+          "displayUnit": "ml",
+          "displayQuantity": 120.0
+        },
+        {
+          "foodName": "Iogurte natural desnatado",
+          "displayName": "Iogurte natural desnatado",
+          "amountInGrams": 80.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 4.0
+        },
+        {
+          "foodName": "Morango cru",
+          "displayName": "Morangos picados",
+          "amountInGrams": 80.0,
+          "displayUnit": "unidade",
+          "displayQuantity": 6.0
+        },
+        {
+          "foodName": "Mel de abelha",
+          "displayName": "Mel",
+          "amountInGrams": 7.0,
+          "displayUnit": "colher de chá",
+          "displayQuantity": 1.0
+        }
+      ],
+      "proteinType": null
+    },
+    {
+      "title": "Mamão Papaia com Iogurte Grego e Granola",
+      "category": "Café da Manhã",
+      "servingsYield": 1.0,
+      "prepInstructions": "Corte o mamão papaia ao meio, retire as sementes e recheie a cavidade com iogurte grego natural e granola sem açúcar.",
+      "ingredients": [
+        {
+          "foodName": "Mamão papaia cru",
+          "displayName": "Mamão papaia",
+          "amountInGrams": 140.0,
+          "displayUnit": "fatia",
+          "displayQuantity": 1.0
+        },
+        {
+          "foodName": "Iogurte grego natural sem açúcar",
+          "displayName": "Iogurte grego natural",
+          "amountInGrams": 100.0,
+          "displayUnit": "pote",
+          "displayQuantity": 1.0
+        },
+        {
+          "foodName": "Granola sem açúcar",
+          "displayName": "Granola sem açúcar",
+          "amountInGrams": 25.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 1.5
+        }
+      ],
+      "proteinType": null
+    },
+    {
+      "title": "Prato Brasileiro Clássico com Frango Grelhado",
+      "category": "Almoço",
+      "servingsYield": 1.0,
+      "prepInstructions": "Monte o prato com arroz integral e feijão carioca quentinhos, acompanhe com o peito de frango grelhado, brócolis no vapor e salada de tomate regada com azeite.",
+      "ingredients": [
+        {
+          "foodName": "Peito de frango grelhado",
+          "displayName": "Peito de frango grelhado",
+          "amountInGrams": 130.0,
+          "displayUnit": "filé",
+          "displayQuantity": 1.0
+        },
+        {
+          "foodName": "Arroz integral cozido",
+          "displayName": "Arroz integral cozido",
+          "amountInGrams": 100.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 4.0
+        },
+        {
+          "foodName": "Feijão carioca cozido",
+          "displayName": "Feijão carioca cozido",
+          "amountInGrams": 85.0,
+          "displayUnit": "concha",
+          "displayQuantity": 1.0
+        },
+        {
+          "foodName": "Brócolis cozido",
+          "displayName": "Brócolis cozido",
+          "amountInGrams": 90.0,
+          "displayUnit": "xícara",
+          "displayQuantity": 1.0
+        },
+        {
+          "foodName": "Tomate maduro cru",
+          "displayName": "Tomate em rodelas",
+          "amountInGrams": 80.0,
+          "displayUnit": "unidade",
+          "displayQuantity": 1.0
+        },
+        {
+          "foodName": "Azeite de oliva extravirgem",
+          "displayName": "Azeite de oliva",
+          "amountInGrams": 6.0,
+          "displayUnit": "colher de chá",
+          "displayQuantity": 1.0
+        }
+      ],
+      "proteinType": "AVES"
+    },
+    {
+      "title": "Escondidinho Fit de Batata-Doce com Patinho Moído",
+      "category": "Almoço",
+      "servingsYield": 2.0,
+      "prepInstructions": "Refogue o patinho moído com cebola, alho e molho de tomate. Amasse a batata-doce cozida formando um purê. Monte camadas em refratário e leve ao forno por 15 minutos.",
+      "ingredients": [
+        {
+          "foodName": "Patinho bovino moído cozido",
+          "displayName": "Patinho moído cozido",
+          "amountInGrams": 240.0,
+          "displayUnit": "concha",
+          "displayQuantity": 2.5
+        },
+        {
+          "foodName": "Batata-doce cozida",
+          "displayName": "Batata-doce cozida",
+          "amountInGrams": 300.0,
+          "displayUnit": "unidade",
+          "displayQuantity": 2.0
+        },
+        {
+          "foodName": "Molho de tomate caseiro",
+          "displayName": "Molho de tomate",
+          "amountInGrams": 80.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 4.0
+        },
+        {
+          "foodName": "Cebola crua",
+          "displayName": "Cebola picada",
+          "amountInGrams": 50.0,
+          "displayUnit": "unidade",
+          "displayQuantity": 0.5
+        },
+        {
+          "foodName": "Alho cru",
+          "displayName": "Alho amassado",
+          "amountInGrams": 10.0,
+          "displayUnit": "dente",
+          "displayQuantity": 2.0
+        },
+        {
+          "foodName": "Queijo parmesão ralado",
+          "displayName": "Parmesão ralado",
+          "amountInGrams": 15.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 1.5
+        }
+      ],
+      "proteinType": "BOVINA"
+    },
+    {
+      "title": "Filé de Tilápia Grelhado com Purê e Abobrinha",
+      "category": "Almoço",
+      "servingsYield": 1.0,
+      "prepInstructions": "Tempere a tilápia com suco de limão e grelhe em frigideira com azeite. Sirva com purê de batata inglesa e abobrinha cozida no vapor.",
+      "ingredients": [
+        {
+          "foodName": "Filé de tilápia grelhado",
+          "displayName": "Filé de tilápia grelhado",
+          "amountInGrams": 150.0,
+          "displayUnit": "filé",
+          "displayQuantity": 1.2
+        },
+        {
+          "foodName": "Purê de batata inglesa",
+          "displayName": "Purê de batata",
+          "amountInGrams": 140.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 4.0
+        },
+        {
+          "foodName": "Abobrinha italiana cozida",
+          "displayName": "Abobrinha cozida",
+          "amountInGrams": 100.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 4.0
+        },
+        {
+          "foodName": "Limão tahiti suco",
+          "displayName": "Suco de limão",
+          "amountInGrams": 10.0,
+          "displayUnit": "colher de chá",
+          "displayQuantity": 2.0
+        },
+        {
+          "foodName": "Azeite de oliva extravirgem",
+          "displayName": "Azeite de oliva",
+          "amountInGrams": 5.0,
+          "displayUnit": "colher de chá",
+          "displayQuantity": 1.0
+        }
+      ],
+      "proteinType": "PEIXE"
+    },
+    {
+      "title": "Bowl de Salmão Grelhado com Quinoa e Aspargos",
+      "category": "Almoço",
+      "servingsYield": 1.0,
+      "prepInstructions": "Monte um bowl com a quinoa cozida, os aspargos cozidos, o salmão grelhado em lascas, tomate-cereja e cubos de abacate temperados com limão.",
+      "ingredients": [
+        {
+          "foodName": "Salmão grelhado",
+          "displayName": "Salmão grelhado",
+          "amountInGrams": 140.0,
+          "displayUnit": "posta",
+          "displayQuantity": 1.0
+        },
+        {
+          "foodName": "Quinoa cozida",
+          "displayName": "Quinoa cozida",
+          "amountInGrams": 110.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 5.0
+        },
+        {
+          "foodName": "Aspargo cozido",
+          "displayName": "Aspargos cozidos",
+          "amountInGrams": 60.0,
+          "displayUnit": "unidade",
+          "displayQuantity": 4.0
+        },
+        {
+          "foodName": "Tomate-cereja cru",
+          "displayName": "Tomate-cereja",
+          "amountInGrams": 60.0,
+          "displayUnit": "unidade",
+          "displayQuantity": 4.0
+        },
+        {
+          "foodName": "Abacate cru",
+          "displayName": "Abacate em cubos",
+          "amountInGrams": 50.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 2.0
+        }
+      ],
+      "proteinType": "PEIXE"
+    },
+    {
+      "title": "Feijoada Leve de Feijão Preto com Couve e Arroz",
+      "category": "Almoço",
+      "servingsYield": 2.0,
+      "prepInstructions": "Aqueça o feijão preto cozido com lombo suíno assado em cubos e temperos. Sirva acompanhado de arroz branco, couve-manteiga refogada e rodelas de laranja.",
+      "ingredients": [
+        {
+          "foodName": "Feijão preto cozido",
+          "displayName": "Feijão preto cozido",
+          "amountInGrams": 250.0,
+          "displayUnit": "concha",
+          "displayQuantity": 3.0
+        },
+        {
+          "foodName": "Lombo suíno assado",
+          "displayName": "Lombo suíno em cubos",
+          "amountInGrams": 180.0,
+          "displayUnit": "fatia",
+          "displayQuantity": 2.0
+        },
+        {
+          "foodName": "Arroz branco cozido",
+          "displayName": "Arroz branco cozido",
+          "amountInGrams": 200.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 8.0
+        },
+        {
+          "foodName": "Couve-manteiga refogada",
+          "displayName": "Couve refogada",
+          "amountInGrams": 80.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 4.0
+        },
+        {
+          "foodName": "Laranja pera crua",
+          "displayName": "Laranja em rodelas",
+          "amountInGrams": 140.0,
+          "displayUnit": "unidade",
+          "displayQuantity": 1.0
+        }
+      ],
+      "proteinType": "SUINA"
+    },
+    {
+      "title": "Macarrão Integral à Bolonhesa Magra",
+      "category": "Almoço",
+      "servingsYield": 2.0,
+      "prepInstructions": "Aqueça o molho de tomate caseiro com o patinho moído já refogado e alho. Misture ao macarrão integral cozido al dente e finalize com parmesão.",
+      "ingredients": [
+        {
+          "foodName": "Macarrão integral cozido",
+          "displayName": "Macarrão integral cozido",
+          "amountInGrams": 280.0,
+          "displayUnit": "xícara",
+          "displayQuantity": 2.0
+        },
+        {
+          "foodName": "Patinho bovino moído cozido",
+          "displayName": "Patinho moído",
+          "amountInGrams": 200.0,
+          "displayUnit": "concha",
+          "displayQuantity": 2.0
+        },
+        {
+          "foodName": "Molho de tomate caseiro",
+          "displayName": "Molho de tomate caseiro",
+          "amountInGrams": 200.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 10.0
+        },
+        {
+          "foodName": "Queijo parmesão ralado",
+          "displayName": "Queijo parmesão ralado",
+          "amountInGrams": 20.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 2.0
+        }
+      ],
+      "proteinType": "BOVINA"
+    },
+    {
+      "title": "Salada Proteica de Grão-de-Bico com Atum",
+      "category": "Almoço",
+      "servingsYield": 1.0,
+      "prepInstructions": "Em uma tigela, misture grão-de-bico cozido, atum drenado, pepino e tomate-cereja picados, rúcula, azeite de oliva e suco de limão.",
+      "ingredients": [
+        {
+          "foodName": "Grão-de-bico cozido",
+          "displayName": "Grão-de-bico cozido",
+          "amountInGrams": 120.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 5.5
+        },
+        {
+          "foodName": "Atum em água drenado",
+          "displayName": "Atum em água drenado",
+          "amountInGrams": 120.0,
+          "displayUnit": "lata",
+          "displayQuantity": 1.0
+        },
+        {
+          "foodName": "Tomate-cereja cru",
+          "displayName": "Tomate-cereja",
+          "amountInGrams": 75.0,
+          "displayUnit": "unidade",
+          "displayQuantity": 5.0
+        },
+        {
+          "foodName": "Pepino cru com casca",
+          "displayName": "Pepino picado",
+          "amountInGrams": 60.0,
+          "displayUnit": "fatia",
+          "displayQuantity": 6.0
+        },
+        {
+          "foodName": "Rúcula crua",
+          "displayName": "Rúcula fresca",
+          "amountInGrams": 30.0,
+          "displayUnit": "xícara",
+          "displayQuantity": 1.2
+        },
+        {
+          "foodName": "Azeite de oliva extravirgem",
+          "displayName": "Azeite de oliva",
+          "amountInGrams": 8.0,
+          "displayUnit": "colher de chá",
+          "displayQuantity": 2.0
+        },
+        {
+          "foodName": "Limão tahiti suco",
+          "displayName": "Suco de limão",
+          "amountInGrams": 15.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 1.0
+        }
+      ],
+      "proteinType": "PEIXE"
+    },
+    {
+      "title": "Creme Dourado de Abóbora Cabotiá com Frango Desfiado",
+      "category": "Jantar",
+      "servingsYield": 2.0,
+      "prepInstructions": "Bata a abóbora cabotiá cozida com cebola refogada e um pouco da água do cozimento até virar creme aveludado. Aqueça e sirva com peito de frango desfiado e cebolinha.",
+      "ingredients": [
+        {
+          "foodName": "Abóbora cabotiá cozida",
+          "displayName": "Abóbora cabotiá cozida",
+          "amountInGrams": 400.0,
+          "displayUnit": "xícara",
+          "displayQuantity": 2.8
+        },
+        {
+          "foodName": "Peito de frango cozido desfiado",
+          "displayName": "Peito de frango desfiado",
+          "amountInGrams": 160.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 6.5
+        },
+        {
+          "foodName": "Cebola crua",
+          "displayName": "Cebola picada",
+          "amountInGrams": 60.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 4.0
+        },
+        {
+          "foodName": "Azeite de oliva extravirgem",
+          "displayName": "Azeite de oliva",
+          "amountInGrams": 9.0,
+          "displayUnit": "colher de chá",
+          "displayQuantity": 2.0
+        },
+        {
+          "foodName": "Cebolinha verde crua",
+          "displayName": "Cebolinha picada",
+          "amountInGrams": 10.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 2.0
+        }
+      ],
+      "proteinType": "AVES"
+    },
+    {
+      "title": "Wrap Integral de Frango Desfiado com Cottage e Rúcula",
+      "category": "Jantar",
+      "servingsYield": 1.0,
+      "prepInstructions": "Misture o frango desfiado com queijo cottage e cenoura ralada. Recheie as fatias de pão integral ou wrap, adicione folhas de rúcula e tomate e sirva.",
+      "ingredients": [
+        {
+          "foodName": "Pão de forma integral",
+          "displayName": "Pão integral",
+          "amountInGrams": 50.0,
+          "displayUnit": "fatia",
+          "displayQuantity": 2.0
+        },
+        {
+          "foodName": "Peito de frango cozido desfiado",
+          "displayName": "Frango desfiado",
+          "amountInGrams": 90.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 3.5
+        },
+        {
+          "foodName": "Queijo cottage",
+          "displayName": "Queijo cottage",
+          "amountInGrams": 40.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 1.5
+        },
+        {
+          "foodName": "Cenoura crua",
+          "displayName": "Cenoura ralada",
+          "amountInGrams": 30.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 2.0
+        },
+        {
+          "foodName": "Rúcula crua",
+          "displayName": "Rúcula",
+          "amountInGrams": 20.0,
+          "displayUnit": "xícara",
+          "displayQuantity": 0.8
+        },
+        {
+          "foodName": "Tomate maduro cru",
+          "displayName": "Tomate fatiado",
+          "amountInGrams": 40.0,
+          "displayUnit": "fatia",
+          "displayQuantity": 2.5
+        }
+      ],
+      "proteinType": "AVES"
+    },
+    {
+      "title": "Salada Completa de Alface, Ovo Cozido e Beterraba",
+      "category": "Jantar",
+      "servingsYield": 1.0,
+      "prepInstructions": "Disponha folhas de alface crespa no prato, cubra com beterraba cozida em cubos, milho verde, cenoura ralada e ovos cozidos cortados ao meio. Tempere com azeite e limão.",
+      "ingredients": [
+        {
+          "foodName": "Alface crespa crua",
+          "displayName": "Alface crespa",
+          "amountInGrams": 60.0,
+          "displayUnit": "folha",
+          "displayQuantity": 6.0
+        },
+        {
+          "foodName": "Ovo de galinha inteiro cozido",
+          "displayName": "Ovos cozidos",
+          "amountInGrams": 100.0,
+          "displayUnit": "unidade",
+          "displayQuantity": 2.0
+        },
+        {
+          "foodName": "Beterraba cozida",
+          "displayName": "Beterraba cozida",
+          "amountInGrams": 75.0,
+          "displayUnit": "fatia",
+          "displayQuantity": 5.0
+        },
+        {
+          "foodName": "Milho verde em conserva",
+          "displayName": "Milho verde",
+          "amountInGrams": 40.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 2.0
+        },
+        {
+          "foodName": "Cenoura crua",
+          "displayName": "Cenoura ralada",
+          "amountInGrams": 45.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 3.0
+        },
+        {
+          "foodName": "Azeite de oliva extravirgem",
+          "displayName": "Azeite de oliva",
+          "amountInGrams": 8.0,
+          "displayUnit": "colher de chá",
+          "displayQuantity": 1.8
+        }
+      ],
+      "proteinType": "OVOS"
+    },
+    {
+      "title": "Filé Mignon Suíno Assado com Mandioquinha e Vagem",
+      "category": "Jantar",
+      "servingsYield": 2.0,
+      "prepInstructions": "Sirva o filé mignon suíno assado fatiado acompanhado de batata baroa cozida e vagem no vapor regadas com um fio de azeite.",
+      "ingredients": [
+        {
+          "foodName": "Filé mignon suíno assado",
+          "displayName": "Filé mignon suíno assado",
+          "amountInGrams": 240.0,
+          "displayUnit": "fatia",
+          "displayQuantity": 3.5
+        },
+        {
+          "foodName": "Batata baroa cozida",
+          "displayName": "Mandioquinha cozida",
+          "amountInGrams": 220.0,
+          "displayUnit": "unidade",
+          "displayQuantity": 2.2
+        },
+        {
+          "foodName": "Vagem cozida",
+          "displayName": "Vagem cozida",
+          "amountInGrams": 140.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 7.0
+        },
+        {
+          "foodName": "Azeite de oliva extravirgem",
+          "displayName": "Azeite de oliva",
+          "amountInGrams": 9.0,
+          "displayUnit": "colher de chá",
+          "displayQuantity": 2.0
+        }
+      ],
+      "proteinType": "SUINA"
+    },
+    {
+      "title": "Refogado de Lentilha com Legumes e Arroz Integral",
+      "category": "Jantar",
+      "servingsYield": 2.0,
+      "prepInstructions": "Refogue cenoura, berinjela e pimentão vermelho no azeite. Misture a lentilha cozida temperada com alho e sirva com arroz integral.",
+      "ingredients": [
+        {
+          "foodName": "Lentilha cozida",
+          "displayName": "Lentilha cozida",
+          "amountInGrams": 240.0,
+          "displayUnit": "concha",
+          "displayQuantity": 2.5
+        },
+        {
+          "foodName": "Arroz integral cozido",
+          "displayName": "Arroz integral cozido",
+          "amountInGrams": 160.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 6.5
+        },
+        {
+          "foodName": "Cenoura cozida",
+          "displayName": "Cenoura em cubos",
+          "amountInGrams": 80.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 4.0
+        },
+        {
+          "foodName": "Berinjela cozida",
+          "displayName": "Berinjela em cubos",
+          "amountInGrams": 100.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 4.0
+        },
+        {
+          "foodName": "Pimentão vermelho cru",
+          "displayName": "Pimentão vermelho",
+          "amountInGrams": 50.0,
+          "displayUnit": "unidade",
+          "displayQuantity": 0.5
+        },
+        {
+          "foodName": "Azeite de oliva extravirgem",
+          "displayName": "Azeite de oliva",
+          "amountInGrams": 9.0,
+          "displayUnit": "colher de chá",
+          "displayQuantity": 2.0
+        }
+      ],
+      "proteinType": "VEGETAL"
+    },
+    {
+      "title": "Camarão Salteado com Shimeji e Arroz de Couve-Flor",
+      "category": "Jantar",
+      "servingsYield": 1.0,
+      "prepInstructions": "Salteie o camarão cozido rapidamente com alho e shimeji refogado. Sirva sobre couve-flor cozida picada finamente como arroz leve e finalize com cebolinha.",
+      "ingredients": [
+        {
+          "foodName": "Camarão cozido",
+          "displayName": "Camarão cozido",
+          "amountInGrams": 140.0,
+          "displayUnit": "xícara",
+          "displayQuantity": 1.2
+        },
+        {
+          "foodName": "Cogumelo shimeji refogado",
+          "displayName": "Shimeji refogado",
+          "amountInGrams": 90.0,
+          "displayUnit": "xícara",
+          "displayQuantity": 1.0
+        },
+        {
+          "foodName": "Couve-flor cozida",
+          "displayName": "Couve-flor triturada",
+          "amountInGrams": 150.0,
+          "displayUnit": "xícara",
+          "displayQuantity": 1.5
+        },
+        {
+          "foodName": "Alho cru",
+          "displayName": "Alho picado",
+          "amountInGrams": 5.0,
+          "displayUnit": "dente",
+          "displayQuantity": 1.0
+        },
+        {
+          "foodName": "Cebolinha verde crua",
+          "displayName": "Cebolinha",
+          "amountInGrams": 5.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 1.0
+        }
+      ],
+      "proteinType": "FRUTOS_DO_MAR"
+    },
+    {
+      "title": "Berinjela Recheada com Patinho Moído e Mussarela",
+      "category": "Jantar",
+      "servingsYield": 2.0,
+      "prepInstructions": "Cozinhe as metades de berinjela até amaciar. Recheie com patinho moído cozido misturado ao molho de tomate, cubra com mussarela e leve ao forno para gratinar.",
+      "ingredients": [
+        {
+          "foodName": "Berinjela cozida",
+          "displayName": "Berinjela cozida",
+          "amountInGrams": 250.0,
+          "displayUnit": "xícara",
+          "displayQuantity": 2.0
+        },
+        {
+          "foodName": "Patinho bovino moído cozido",
+          "displayName": "Patinho moído cozido",
+          "amountInGrams": 200.0,
+          "displayUnit": "concha",
+          "displayQuantity": 2.0
+        },
+        {
+          "foodName": "Molho de tomate caseiro",
+          "displayName": "Molho de tomate",
+          "amountInGrams": 80.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 4.0
+        },
+        {
+          "foodName": "Queijo mussarela",
+          "displayName": "Queijo mussarela",
+          "amountInGrams": 40.0,
+          "displayUnit": "fatia",
+          "displayQuantity": 2.0
+        }
+      ],
+      "proteinType": "BOVINA"
+    },
+    {
+      "title": "Vitamina Proteica de Banana com Pasta de Amendoim",
+      "category": "Lanches",
+      "servingsYield": 1.0,
+      "prepInstructions": "Bata no liquidificador o leite desnatado gelado, a banana prata, o whey protein, a pasta de amendoim e uma pitada de canela até ficar cremoso.",
+      "ingredients": [
+        {
+          "foodName": "Leite desnatado",
+          "displayName": "Leite desnatado",
+          "amountInGrams": 200.0,
+          "displayUnit": "copo",
+          "displayQuantity": 1.0
+        },
+        {
+          "foodName": "Banana prata crua",
+          "displayName": "Banana prata",
+          "amountInGrams": 70.0,
+          "displayUnit": "unidade",
+          "displayQuantity": 1.0
+        },
+        {
+          "foodName": "Whey protein concentrado",
+          "displayName": "Whey protein",
+          "amountInGrams": 30.0,
+          "displayUnit": "dosador",
+          "displayQuantity": 1.0
+        },
+        {
+          "foodName": "Pasta de amendoim integral sem açúcar",
+          "displayName": "Pasta de amendoim",
+          "amountInGrams": 15.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 1.0
+        },
+        {
+          "foodName": "Canela em pó",
+          "displayName": "Canela em pó",
+          "amountInGrams": 1.5,
+          "displayUnit": "colher de chá",
+          "displayQuantity": 0.5
+        }
+      ],
+      "proteinType": null
+    },
+    {
+      "title": "Iogurte Grego com Morangos, Chia e Amêndoas",
+      "category": "Lanches",
+      "servingsYield": 1.0,
+      "prepInstructions": "Coloque o iogurte grego em uma tigela, cubra com morangos frescos fatiados, sementes de chia e amêndoas torradas picadas.",
+      "ingredients": [
+        {
+          "foodName": "Iogurte grego natural sem açúcar",
+          "displayName": "Iogurte grego natural",
+          "amountInGrams": 120.0,
+          "displayUnit": "pote",
+          "displayQuantity": 1.2
+        },
+        {
+          "foodName": "Morango cru",
+          "displayName": "Morangos frescos",
+          "amountInGrams": 80.0,
+          "displayUnit": "unidade",
+          "displayQuantity": 7.0
+        },
+        {
+          "foodName": "Chia em sementes",
+          "displayName": "Sementes de chia",
+          "amountInGrams": 5.0,
+          "displayUnit": "colher de chá",
+          "displayQuantity": 1.0
+        },
+        {
+          "foodName": "Amêndoas torradas sem sal",
+          "displayName": "Amêndoas torradas",
+          "amountInGrams": 15.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 1.0
+        }
+      ],
+      "proteinType": null
+    },
+    {
+      "title": "Bolo de Caneca de Cacau, Banana e Aveia",
+      "category": "Lanches",
+      "servingsYield": 1.0,
+      "prepInstructions": "Amasse a banana em uma caneca, misture o ovo, a farinha de aveia e o cacau em pó 100%. Leve ao micro-ondas por 2 minutos em potência alta.",
+      "ingredients": [
+        {
+          "foodName": "Banana nanica crua",
+          "displayName": "Banana nanica",
+          "amountInGrams": 90.0,
+          "displayUnit": "unidade",
+          "displayQuantity": 1.0
+        },
+        {
+          "foodName": "Ovo de galinha inteiro cru",
+          "displayName": "Ovo inteiro",
+          "amountInGrams": 50.0,
+          "displayUnit": "unidade",
+          "displayQuantity": 1.0
+        },
+        {
+          "foodName": "Farinha de aveia",
+          "displayName": "Farinha de aveia",
+          "amountInGrams": 30.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 2.0
+        },
+        {
+          "foodName": "Cacau em pó 100%",
+          "displayName": "Cacau em pó 100%",
+          "amountInGrams": 8.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 1.0
+        }
+      ],
+      "proteinType": "OVOS"
+    },
+    {
+      "title": "Biscoito de Arroz com Pasta de Amendoim e Banana",
+      "category": "Lanches",
+      "servingsYield": 1.0,
+      "prepInstructions": "Espalhe a pasta de amendoim sobre os biscoitos de arroz integral e finalize com rodelas de banana prata e canela.",
+      "ingredients": [
+        {
+          "foodName": "Biscoito de arroz integral",
+          "displayName": "Biscoito de arroz integral",
+          "amountInGrams": 24.0,
+          "displayUnit": "unidade",
+          "displayQuantity": 3.0
+        },
+        {
+          "foodName": "Pasta de amendoim integral sem açúcar",
+          "displayName": "Pasta de amendoim",
+          "amountInGrams": 20.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 1.3
+        },
+        {
+          "foodName": "Banana prata crua",
+          "displayName": "Banana prata",
+          "amountInGrams": 70.0,
+          "displayUnit": "unidade",
+          "displayQuantity": 1.0
+        }
+      ],
+      "proteinType": null
+    },
+    {
+      "title": "Bowl de Açaí Natural com Banana e Granola",
+      "category": "Lanches",
+      "servingsYield": 1.0,
+      "prepInstructions": "Bata a polpa de açaí sem açúcar com metade da banana até ficar cremoso. Sirva com o restante da banana fatiada e granola por cima.",
+      "ingredients": [
+        {
+          "foodName": "Açaí polpa natural sem açúcar",
+          "displayName": "Polpa de açaí natural",
+          "amountInGrams": 150.0,
+          "displayUnit": "unidade",
+          "displayQuantity": 1.5
+        },
+        {
+          "foodName": "Banana nanica crua",
+          "displayName": "Banana nanica",
+          "amountInGrams": 90.0,
+          "displayUnit": "unidade",
+          "displayQuantity": 1.0
+        },
+        {
+          "foodName": "Granola sem açúcar",
+          "displayName": "Granola sem açúcar",
+          "amountInGrams": 25.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 1.5
+        }
+      ],
+      "proteinType": null
+    },
+    {
+      "title": "Palitos de Cenoura e Pepino com Homus",
+      "category": "Lanches",
+      "servingsYield": 1.0,
+      "prepInstructions": "Corte a cenoura e o pepino em palitos e sirva acompanhados de homus de grão-de-bico.",
+      "ingredients": [
+        {
+          "foodName": "Homus de grão-de-bico",
+          "displayName": "Homus de grão-de-bico",
+          "amountInGrams": 60.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 3.0
+        },
+        {
+          "foodName": "Cenoura crua",
+          "displayName": "Cenoura em palitos",
+          "amountInGrams": 80.0,
+          "displayUnit": "unidade",
+          "displayQuantity": 0.8
+        },
+        {
+          "foodName": "Pepino cru com casca",
+          "displayName": "Pepino em palitos",
+          "amountInGrams": 80.0,
+          "displayUnit": "unidade",
+          "displayQuantity": 0.5
+        }
+      ],
+      "proteinType": "VEGETAL"
+    },
+    {
+      "title": "Maçã com Castanha-do-Pará e Iogurte Natural",
+      "category": "Lanches",
+      "servingsYield": 1.0,
+      "prepInstructions": "Pique a maçã fuji com casca em cubos e sirva com iogurte natural integral, castanha-do-pará picada e canela.",
+      "ingredients": [
+        {
+          "foodName": "Maçã fuji com casca",
+          "displayName": "Maçã fuji",
+          "amountInGrams": 130.0,
+          "displayUnit": "unidade",
+          "displayQuantity": 1.0
+        },
+        {
+          "foodName": "Iogurte natural integral",
+          "displayName": "Iogurte natural",
+          "amountInGrams": 170.0,
+          "displayUnit": "pote",
+          "displayQuantity": 1.0
+        },
+        {
+          "foodName": "Castanha-do-pará",
+          "displayName": "Castanha-do-pará",
+          "amountInGrams": 12.0,
+          "displayUnit": "unidade",
+          "displayQuantity": 3.0
+        },
+        {
+          "foodName": "Canela em pó",
+          "displayName": "Canela em pó",
+          "amountInGrams": 1.5,
+          "displayUnit": "colher de chá",
+          "displayQuantity": 0.5
+        }
+      ],
+      "proteinType": null
+    },
+    {
+      "title": "Crepioca Recheada com Frango Desfiado e Cottage",
+      "category": "Café da Manhã",
+      "proteinType": "AVES",
+      "servingsYield": 1.0,
+      "prepInstructions": "Bata o ovo com a goma de tapioca hidratada e sele em frigideira antiaderente. Recheie com o frango desfiado, queijo cottage e tomate picado, dobre e sirva quente.",
+      "ingredients": [
+        {
+          "foodName": "Ovo de galinha inteiro cru",
+          "displayName": "Ovo inteiro",
+          "amountInGrams": 50.0,
+          "displayUnit": "unidade",
+          "displayQuantity": 1.0
+        },
+        {
+          "foodName": "Goma de tapioca hidratada",
+          "displayName": "Goma de tapioca",
+          "amountInGrams": 40.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 2.0
+        },
+        {
+          "foodName": "Peito de frango cozido desfiado",
+          "displayName": "Frango desfiado",
+          "amountInGrams": 60.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 2.5
+        },
+        {
+          "foodName": "Queijo cottage",
+          "displayName": "Queijo cottage",
+          "amountInGrams": 30.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 1.5
+        },
+        {
+          "foodName": "Tomate maduro cru",
+          "displayName": "Tomate picado",
+          "amountInGrams": 30.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 2.0
+        }
+      ]
+    },
+    {
+      "title": "Ovos Mexidos com Queijo Minas e Pão Integral",
+      "category": "Café da Manhã",
+      "proteinType": "OVOS",
+      "servingsYield": 1.0,
+      "prepInstructions": "Mexa os ovos em fogo baixo até ficarem cremosos e finalize com cubos de queijo minas frescal. Sirva acompanhado das fatias de pão integral tostadas.",
+      "ingredients": [
+        {
+          "foodName": "Ovo de galinha inteiro cru",
+          "displayName": "Ovos inteiros",
+          "amountInGrams": 100.0,
+          "displayUnit": "unidade",
+          "displayQuantity": 2.0
+        },
+        {
+          "foodName": "Queijo minas frescal",
+          "displayName": "Queijo minas frescal",
+          "amountInGrams": 30.0,
+          "displayUnit": "fatia",
+          "displayQuantity": 1.0
+        },
+        {
+          "foodName": "Pão de forma integral",
+          "displayName": "Pão de forma integral",
+          "amountInGrams": 50.0,
+          "displayUnit": "fatia",
+          "displayQuantity": 2.0
+        },
+        {
+          "foodName": "Azeite de oliva extravirgem",
+          "displayName": "Azeite de oliva",
+          "amountInGrams": 3.0,
+          "displayUnit": "colher de chá",
+          "displayQuantity": 0.5
+        }
+      ]
+    },
+    {
+      "title": "Cuscuz com Ovo Mexido e Tomate-Cereja",
+      "category": "Café da Manhã",
+      "proteinType": "OVOS",
+      "servingsYield": 1.0,
+      "prepInstructions": "Aqueça o cuscuz de milho cozido, prepare ovos mexidos leves em frigideira untada e sirva com tomate-cereja partido ao meio.",
+      "ingredients": [
+        {
+          "foodName": "Cuscuz de milho cozido",
+          "displayName": "Cuscuz de milho",
+          "amountInGrams": 150.0,
+          "displayUnit": "xícara",
+          "displayQuantity": 1.0
+        },
+        {
+          "foodName": "Ovo de galinha inteiro cru",
+          "displayName": "Ovos inteiros",
+          "amountInGrams": 100.0,
+          "displayUnit": "unidade",
+          "displayQuantity": 2.0
+        },
+        {
+          "foodName": "Tomate-cereja cru",
+          "displayName": "Tomate-cereja",
+          "amountInGrams": 50.0,
+          "displayUnit": "unidade",
+          "displayQuantity": 5.0
+        },
+        {
+          "foodName": "Manteiga sem sal",
+          "displayName": "Manteiga",
+          "amountInGrams": 5.0,
+          "displayUnit": "colher de chá",
+          "displayQuantity": 1.0
+        }
+      ]
+    },
+    {
+      "title": "Mingau Proteico de Aveia com Whey e Morangos",
+      "category": "Café da Manhã",
+      "proteinType": null,
+      "servingsYield": 1.0,
+      "prepInstructions": "Cozinhe a aveia com leite desnatado e canela até engrossar. Desligue o fogo, misture o whey protein isolado e finalize com morangos frescos picados.",
+      "ingredients": [
+        {
+          "foodName": "Aveia em flocos",
+          "displayName": "Aveia em flocos",
+          "amountInGrams": 30.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 2.0
+        },
+        {
+          "foodName": "Leite desnatado",
+          "displayName": "Leite desnatado",
+          "amountInGrams": 200.0,
+          "displayUnit": "copo",
+          "displayQuantity": 1.0
+        },
+        {
+          "foodName": "Whey protein isolado",
+          "displayName": "Whey protein isolado",
+          "amountInGrams": 20.0,
+          "displayUnit": "scoop",
+          "displayQuantity": 0.7
+        },
+        {
+          "foodName": "Morango cru",
+          "displayName": "Morango picado",
+          "amountInGrams": 75.0,
+          "displayUnit": "unidade",
+          "displayQuantity": 5.0
+        },
+        {
+          "foodName": "Canela em pó",
+          "displayName": "Canela em pó",
+          "amountInGrams": 1.0,
+          "displayUnit": "colher de chá",
+          "displayQuantity": 0.3
+        }
+      ]
+    },
+    {
+      "title": "Sanduíche Natural de Peito de Peru e Ricota no Pão Sírio",
+      "category": "Café da Manhã",
+      "proteinType": "AVES",
+      "servingsYield": 1.0,
+      "prepInstructions": "Misture a ricota fresca com cheiro-verde e creme de leite leve. Recheie o pão sírio integral com o creme, peito de peru fatiado e folhas de alface americana.",
+      "ingredients": [
+        {
+          "foodName": "Pão sírio integral",
+          "displayName": "Pão sírio integral",
+          "amountInGrams": 58.0,
+          "displayUnit": "unidade",
+          "displayQuantity": 1.0
+        },
+        {
+          "foodName": "Peito de peru cozido fatiado",
+          "displayName": "Peito de peru",
+          "amountInGrams": 45.0,
+          "displayUnit": "fatia",
+          "displayQuantity": 3.0
+        },
+        {
+          "foodName": "Queijo ricota fresca",
+          "displayName": "Ricota fresca",
+          "amountInGrams": 45.0,
+          "displayUnit": "fatia",
+          "displayQuantity": 1.5
+        },
+        {
+          "foodName": "Alface americana crua",
+          "displayName": "Alface americana",
+          "amountInGrams": 25.0,
+          "displayUnit": "folha",
+          "displayQuantity": 3.0
+        },
+        {
+          "foodName": "Cheiro-verde fresco picado",
+          "displayName": "Cheiro-verde",
+          "amountInGrams": 5.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 1.0
+        }
+      ]
+    },
+    {
+      "title": "Pão Francês Integral com Carne Desfiada de Patinho",
+      "category": "Café da Manhã",
+      "proteinType": "BOVINA",
+      "servingsYield": 1.0,
+      "prepInstructions": "Aqueça o patinho cozido desfiado com tomate e cebola picados, recheie o pão francês integral levemente tostado e sirva.",
+      "ingredients": [
+        {
+          "foodName": "Pão francês integral",
+          "displayName": "Pão francês integral",
+          "amountInGrams": 50.0,
+          "displayUnit": "unidade",
+          "displayQuantity": 1.0
+        },
+        {
+          "foodName": "Patinho bovino moído cozido",
+          "displayName": "Patinho cozido",
+          "amountInGrams": 75.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 3.0
+        },
+        {
+          "foodName": "Tomate maduro cru",
+          "displayName": "Tomate picado",
+          "amountInGrams": 30.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 2.0
+        }
+      ]
+    },
+    {
+      "title": "Bowl de Iogurte Proteico com Banana, Linhaça e Nozes",
+      "category": "Café da Manhã",
+      "proteinType": null,
+      "servingsYield": 1.0,
+      "prepInstructions": "Coloque o iogurte proteico zero açúcar em uma tigela, distribua a banana prata em rodelas, salpique linhaça dourada e finalize com nozes picadas.",
+      "ingredients": [
+        {
+          "foodName": "Iogurte proteico natural zero açúcar",
+          "displayName": "Iogurte proteico",
+          "amountInGrams": 160.0,
+          "displayUnit": "pote",
+          "displayQuantity": 1.0
+        },
+        {
+          "foodName": "Banana prata crua",
+          "displayName": "Banana prata",
+          "amountInGrams": 70.0,
+          "displayUnit": "unidade",
+          "displayQuantity": 1.0
+        },
+        {
+          "foodName": "Linhaça dourada em sementes",
+          "displayName": "Linhaça dourada",
+          "amountInGrams": 10.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 0.7
+        },
+        {
+          "foodName": "Nozes cruas",
+          "displayName": "Nozes picadas",
+          "amountInGrams": 15.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 1.0
+        }
+      ]
+    },
+    {
+      "title": "Omelete de Claras com Peito de Frango e Abobrinha",
+      "category": "Café da Manhã",
+      "proteinType": "OVOS",
+      "servingsYield": 1.0,
+      "prepInstructions": "Bata as claras com 1 ovo inteiro, misture abobrinha ralada e frango desfiado. Doure em frigideira antiaderente untada com azeite.",
+      "ingredients": [
+        {
+          "foodName": "Ovo de galinha inteiro cru",
+          "displayName": "Ovo inteiro",
+          "amountInGrams": 50.0,
+          "displayUnit": "unidade",
+          "displayQuantity": 1.0
+        },
+        {
+          "foodName": "Clara de ovo crua",
+          "displayName": "Claras de ovo",
+          "amountInGrams": 90.0,
+          "displayUnit": "unidade",
+          "displayQuantity": 3.0
+        },
+        {
+          "foodName": "Peito de frango cozido desfiado",
+          "displayName": "Frango desfiado",
+          "amountInGrams": 50.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 2.0
+        },
+        {
+          "foodName": "Abobrinha italiana crua",
+          "displayName": "Abobrinha ralada",
+          "amountInGrams": 50.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 2.0
+        },
+        {
+          "foodName": "Azeite de oliva extravirgem",
+          "displayName": "Azeite de oliva",
+          "amountInGrams": 3.0,
+          "displayUnit": "colher de chá",
+          "displayQuantity": 0.5
+        }
+      ]
+    },
+    {
+      "title": "Torrada Integral com Tofu Mexido e Cúrcuma",
+      "category": "Café da Manhã",
+      "proteinType": "VEGETAL",
+      "servingsYield": 1.0,
+      "prepInstructions": "Amasse o tofu firme com garfo e refogue com cebola, azeite e cúrcuma por 4 minutos até dourar levemente. Sirva sobre torradas integrais.",
+      "ingredients": [
+        {
+          "foodName": "Tofu firme",
+          "displayName": "Tofu firme",
+          "amountInGrams": 100.0,
+          "displayUnit": "fatia média",
+          "displayQuantity": 2.0
+        },
+        {
+          "foodName": "Torrada integral",
+          "displayName": "Torrada integral",
+          "amountInGrams": 36.0,
+          "displayUnit": "unidade",
+          "displayQuantity": 3.0
+        },
+        {
+          "foodName": "Cebola crua",
+          "displayName": "Cebola picada",
+          "amountInGrams": 25.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 1.5
+        },
+        {
+          "foodName": "Cúrcuma açafrão-da-terra em pó",
+          "displayName": "Cúrcuma em pó",
+          "amountInGrams": 2.0,
+          "displayUnit": "colher de chá",
+          "displayQuantity": 0.7
+        },
+        {
+          "foodName": "Azeite de oliva extravirgem",
+          "displayName": "Azeite de oliva",
+          "amountInGrams": 5.0,
+          "displayUnit": "colher de chá",
+          "displayQuantity": 1.0
+        }
+      ]
+    },
+    {
+      "title": "Patinho Grelhado Acebolado com Arroz Integral e Feijão Carioca",
+      "category": "Almoço",
+      "proteinType": "BOVINA",
+      "servingsYield": 1.0,
+      "prepInstructions": "Grelhe o bife de patinho em frigideira bem quente, finalize com cebola em rodelas e monte o prato com arroz integral, feijão carioca e salada de tomate.",
+      "ingredients": [
+        {
+          "foodName": "Patinho bovino grelhado",
+          "displayName": "Bife de patinho",
+          "amountInGrams": 140.0,
+          "displayUnit": "bife médio",
+          "displayQuantity": 1.2
+        },
+        {
+          "foodName": "Arroz integral cozido",
+          "displayName": "Arroz integral",
+          "amountInGrams": 100.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 4.0
+        },
+        {
+          "foodName": "Feijão carioca cozido",
+          "displayName": "Feijão carioca",
+          "amountInGrams": 86.0,
+          "displayUnit": "concha média",
+          "displayQuantity": 1.0
+        },
+        {
+          "foodName": "Cebola crua",
+          "displayName": "Cebola em rodelas",
+          "amountInGrams": 40.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 2.0
+        },
+        {
+          "foodName": "Tomate maduro cru",
+          "displayName": "Tomate fatiado",
+          "amountInGrams": 60.0,
+          "displayUnit": "fatia",
+          "displayQuantity": 4.0
+        }
+      ]
+    },
+    {
+      "title": "Alcatra na Airfryer com Mandioca Cozida e Couve Refogada",
+      "category": "Almoço",
+      "proteinType": "BOVINA",
+      "servingsYield": 1.0,
+      "prepInstructions": "Asse o bife de alcatra temperado com alho na airfryer a 200°C por 10 minutos. Sirva com mandioca cozida e couve-manteiga refogada.",
+      "ingredients": [
+        {
+          "foodName": "Bife de alcatra na airfryer",
+          "displayName": "Bife de alcatra",
+          "amountInGrams": 130.0,
+          "displayUnit": "bife médio",
+          "displayQuantity": 1.2
+        },
+        {
+          "foodName": "Mandioca cozida",
+          "displayName": "Mandioca cozida",
+          "amountInGrams": 120.0,
+          "displayUnit": "pedaço médio",
+          "displayQuantity": 2.0
+        },
+        {
+          "foodName": "Couve-manteiga refogada",
+          "displayName": "Couve refogada",
+          "amountInGrams": 60.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 3.0
+        },
+        {
+          "foodName": "Alho cru",
+          "displayName": "Alho picado",
+          "amountInGrams": 4.0,
+          "displayUnit": "dente",
+          "displayQuantity": 1.0
+        }
+      ]
+    },
+    {
+      "title": "Contrafilé Grelhado com Arroz Branco, Feijão Preto e Vinagrete",
+      "category": "Almoço",
+      "proteinType": "BOVINA",
+      "servingsYield": 1.0,
+      "prepInstructions": "Grelhe o contrafilé sem gordura em chapa quente por 3 minutos de cada lado. Monte o prato com arroz branco, feijão preto e vinagrete fresco.",
+      "ingredients": [
+        {
+          "foodName": "Contrafilé bovino sem gordura grelhado",
+          "displayName": "Contrafilé magro",
+          "amountInGrams": 140.0,
+          "displayUnit": "bife médio",
+          "displayQuantity": 1.2
+        },
+        {
+          "foodName": "Arroz branco cozido",
+          "displayName": "Arroz branco",
+          "amountInGrams": 100.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 4.0
+        },
+        {
+          "foodName": "Feijão preto cozido",
+          "displayName": "Feijão preto",
+          "amountInGrams": 86.0,
+          "displayUnit": "concha média",
+          "displayQuantity": 1.0
+        },
+        {
+          "foodName": "Vinagrete caseiro",
+          "displayName": "Vinagrete",
+          "amountInGrams": 50.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 2.5
+        }
+      ]
+    },
+    {
+      "title": "Carne de Panela com Batata-Doce e Cenoura Cozida",
+      "category": "Almoço",
+      "proteinType": "BOVINA",
+      "servingsYield": 2.0,
+      "prepInstructions": "Refogue o músculo bovino em panela de pressão com alho, cebola e molho de tomate caseiro até ficar macio. Sirva com batata-doce e cenoura cozidas.",
+      "ingredients": [
+        {
+          "foodName": "Músculo bovino cozido",
+          "displayName": "Músculo cozido",
+          "amountInGrams": 240.0,
+          "displayUnit": "pedaço médio",
+          "displayQuantity": 3.0
+        },
+        {
+          "foodName": "Batata-doce cozida",
+          "displayName": "Batata-doce",
+          "amountInGrams": 220.0,
+          "displayUnit": "unidade média",
+          "displayQuantity": 1.5
+        },
+        {
+          "foodName": "Cenoura cozida",
+          "displayName": "Cenoura em rodelas",
+          "amountInGrams": 120.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 4.0
+        },
+        {
+          "foodName": "Molho de tomate caseiro",
+          "displayName": "Molho de tomate",
+          "amountInGrams": 80.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 4.0
+        },
+        {
+          "foodName": "Cebola crua",
+          "displayName": "Cebola picada",
+          "amountInGrams": 50.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 2.5
+        }
+      ]
+    },
+    {
+      "title": "Bisteca Suína na Airfryer com Tutu de Feijão e Couve",
+      "category": "Almoço",
+      "proteinType": "SUINA",
+      "servingsYield": 1.0,
+      "prepInstructions": "Tempere a bisteca suína com limão, alho e páprica defumada e leve à airfryer por 16 minutos. Sirva com tutu de feijão leve e couve refogada.",
+      "ingredients": [
+        {
+          "foodName": "Bisteca suína na airfryer",
+          "displayName": "Bisteca suína",
+          "amountInGrams": 120.0,
+          "displayUnit": "unidade",
+          "displayQuantity": 1.1
+        },
+        {
+          "foodName": "Tutu de feijão leve",
+          "displayName": "Tutu de feijão",
+          "amountInGrams": 120.0,
+          "displayUnit": "concha média",
+          "displayQuantity": 1.2
+        },
+        {
+          "foodName": "Couve-manteiga refogada",
+          "displayName": "Couve refogada",
+          "amountInGrams": 60.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 3.0
+        },
+        {
+          "foodName": "Páprica defumada",
+          "displayName": "Páprica defumada",
+          "amountInGrams": 2.0,
+          "displayUnit": "colher de chá",
+          "displayQuantity": 0.7
+        }
+      ]
+    },
+    {
+      "title": "Pernil Suíno Desfiado com Cuscuz Marroquino e Abobrinha",
+      "category": "Almoço",
+      "proteinType": "SUINA",
+      "servingsYield": 1.0,
+      "prepInstructions": "Aqueça o pernil suíno desfiado temperado com ervas e sirva sobre cuscuz marroquino hidratado acompanhado de abobrinha grelhada.",
+      "ingredients": [
+        {
+          "foodName": "Pernil suíno desfiado cozido",
+          "displayName": "Pernil desfiado",
+          "amountInGrams": 120.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 4.5
+        },
+        {
+          "foodName": "Cuscuz marroquino cozido",
+          "displayName": "Cuscuz marroquino",
+          "amountInGrams": 120.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 4.8
+        },
+        {
+          "foodName": "Abobrinha italiana grelhada",
+          "displayName": "Abobrinha grelhada",
+          "amountInGrams": 90.0,
+          "displayUnit": "fatia",
+          "displayQuantity": 4.5
+        },
+        {
+          "foodName": "Azeite de oliva extravirgem",
+          "displayName": "Azeite de oliva",
+          "amountInGrams": 5.0,
+          "displayUnit": "colher de chá",
+          "displayQuantity": 1.0
+        }
+      ]
+    },
+    {
+      "title": "Sobrecoxa Assada sem Pele com Arroz Parboilizado e Brócolis",
+      "category": "Almoço",
+      "proteinType": "AVES",
+      "servingsYield": 1.0,
+      "prepInstructions": "Tempere a sobrecoxa sem pele com limão e alho e asse até dourar. Sirva com arroz parboilizado, feijão carioca e brócolis no vapor.",
+      "ingredients": [
+        {
+          "foodName": "Sobrecoxa de frango assada sem pele",
+          "displayName": "Sobrecoxa sem pele",
+          "amountInGrams": 130.0,
+          "displayUnit": "unidade",
+          "displayQuantity": 1.3
+        },
+        {
+          "foodName": "Arroz parboilizado cozido",
+          "displayName": "Arroz parboilizado",
+          "amountInGrams": 100.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 4.0
+        },
+        {
+          "foodName": "Feijão carioca cozido",
+          "displayName": "Feijão carioca",
+          "amountInGrams": 86.0,
+          "displayUnit": "concha média",
+          "displayQuantity": 1.0
+        },
+        {
+          "foodName": "Brócolis cozido",
+          "displayName": "Brócolis cozido",
+          "amountInGrams": 90.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 3.5
+        }
+      ]
+    },
+    {
+      "title": "Strogonoff de Frango Leve com Arroz Integral e Salada Verde",
+      "category": "Almoço",
+      "proteinType": "AVES",
+      "servingsYield": 2.0,
+      "prepInstructions": "Doure o peito de frango em cubos, junte champignon, molho de tomate e creme de leite leve. Sirva com arroz integral cozido e alface crespa.",
+      "ingredients": [
+        {
+          "foodName": "Peito de frango grelhado",
+          "displayName": "Peito de frango em cubos",
+          "amountInGrams": 240.0,
+          "displayUnit": "filé médio",
+          "displayQuantity": 2.0
+        },
+        {
+          "foodName": "Cogumelo champignon fresco",
+          "displayName": "Champignon fatiado",
+          "amountInGrams": 80.0,
+          "displayUnit": "xícara",
+          "displayQuantity": 1.0
+        },
+        {
+          "foodName": "Molho de tomate caseiro",
+          "displayName": "Molho de tomate",
+          "amountInGrams": 100.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 5.0
+        },
+        {
+          "foodName": "Creme de leite leve",
+          "displayName": "Creme de leite leve",
+          "amountInGrams": 60.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 3.0
+        },
+        {
+          "foodName": "Arroz integral cozido",
+          "displayName": "Arroz integral",
+          "amountInGrams": 180.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 7.0
+        },
+        {
+          "foodName": "Alface crespa crua",
+          "displayName": "Alface crespa",
+          "amountInGrams": 60.0,
+          "displayUnit": "prato de sobremesa",
+          "displayQuantity": 1.5
+        }
+      ]
+    },
+    {
+      "title": "Moqueca Leve de Pescada com Arroz Branco e Farofa Crocante",
+      "category": "Almoço",
+      "proteinType": "PEIXE",
+      "servingsYield": 2.0,
+      "prepInstructions": "Cozinhe postas de pescada branca com pimentões, tomate, cebola, coentro e leite de coco light em fogo baixo. Sirva com arroz branco cozido.",
+      "ingredients": [
+        {
+          "foodName": "Pescada branca cozida",
+          "displayName": "Pescada branca",
+          "amountInGrams": 260.0,
+          "displayUnit": "posta média",
+          "displayQuantity": 2.0
+        },
+        {
+          "foodName": "Leite de coco light",
+          "displayName": "Leite de coco light",
+          "amountInGrams": 120.0,
+          "displayUnit": "xícara",
+          "displayQuantity": 0.5
+        },
+        {
+          "foodName": "Tomate maduro cru",
+          "displayName": "Tomate em rodelas",
+          "amountInGrams": 100.0,
+          "displayUnit": "unidade",
+          "displayQuantity": 1.0
+        },
+        {
+          "foodName": "Pimentão vermelho cru",
+          "displayName": "Pimentão em tiras",
+          "amountInGrams": 60.0,
+          "displayUnit": "unidade",
+          "displayQuantity": 0.5
+        },
+        {
+          "foodName": "Arroz branco cozido",
+          "displayName": "Arroz branco",
+          "amountInGrams": 180.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 7.0
+        },
+        {
+          "foodName": "Coentro fresco",
+          "displayName": "Coentro fresco",
+          "amountInGrams": 10.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 2.0
+        }
+      ]
+    },
+    {
+      "title": "Salmão na Airfryer com Purê de Mandioquinha e Aspargos",
+      "category": "Almoço",
+      "proteinType": "PEIXE",
+      "servingsYield": 1.0,
+      "prepInstructions": "Asse a posta de salmão na airfryer a 190°C por 11 minutos temperada com limão siciliano. Sirva com purê de mandioquinha e aspargos grelhados.",
+      "ingredients": [
+        {
+          "foodName": "Salmão na airfryer",
+          "displayName": "Posta de salmão",
+          "amountInGrams": 130.0,
+          "displayUnit": "posta média",
+          "displayQuantity": 1.1
+        },
+        {
+          "foodName": "Purê de mandioquinha",
+          "displayName": "Purê de mandioquinha",
+          "amountInGrams": 120.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 4.0
+        },
+        {
+          "foodName": "Aspargo cozido",
+          "displayName": "Aspargos",
+          "amountInGrams": 80.0,
+          "displayUnit": "unidade",
+          "displayQuantity": 5.0
+        },
+        {
+          "foodName": "Limão siciliano suco",
+          "displayName": "Suco de limão",
+          "amountInGrams": 10.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 0.7
+        }
+      ]
+    },
+    {
+      "title": "Arroz Integral com Camarão Grelhado, Ervilha e Pimentão",
+      "category": "Almoço",
+      "proteinType": "FRUTOS_DO_MAR",
+      "servingsYield": 2.0,
+      "prepInstructions": "Grelhe os camarões com alho e páprica e misture com arroz integral cozido, ervilhas frescas, pimentão amarelo e cheiro-verde.",
+      "ingredients": [
+        {
+          "foodName": "Camarão grelhado",
+          "displayName": "Camarão grelhado",
+          "amountInGrams": 220.0,
+          "displayUnit": "xícara",
+          "displayQuantity": 1.8
+        },
+        {
+          "foodName": "Arroz integral cozido",
+          "displayName": "Arroz integral",
+          "amountInGrams": 200.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 8.0
+        },
+        {
+          "foodName": "Ervilha fresca cozida",
+          "displayName": "Ervilha fresca",
+          "amountInGrams": 70.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 3.5
+        },
+        {
+          "foodName": "Pimentão amarelo cru",
+          "displayName": "Pimentão amarelo",
+          "amountInGrams": 60.0,
+          "displayUnit": "unidade",
+          "displayQuantity": 0.5
+        },
+        {
+          "foodName": "Azeite de oliva extravirgem",
+          "displayName": "Azeite de oliva",
+          "amountInGrams": 10.0,
+          "displayUnit": "colher de chá",
+          "displayQuantity": 2.0
+        }
+      ]
+    },
+    {
+      "title": "Tofu Grelhado com Quinoa, Brócolis e Molho Shoyu",
+      "category": "Almoço",
+      "proteinType": "VEGETAL",
+      "servingsYield": 1.0,
+      "prepInstructions": "Doure fatias de tofu defumado com shoyu e óleo de gergelim. Sirva em bowl com quinoa cozida, brócolis no vapor e gergelim.",
+      "ingredients": [
+        {
+          "foodName": "Tofu defumado",
+          "displayName": "Tofu defumado",
+          "amountInGrams": 120.0,
+          "displayUnit": "fatia média",
+          "displayQuantity": 3.0
+        },
+        {
+          "foodName": "Quinoa cozida",
+          "displayName": "Quinoa cozida",
+          "amountInGrams": 110.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 5.0
+        },
+        {
+          "foodName": "Brócolis cozido",
+          "displayName": "Brócolis cozido",
+          "amountInGrams": 90.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 3.5
+        },
+        {
+          "foodName": "Shoyu tradicional",
+          "displayName": "Shoyu",
+          "amountInGrams": 10.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 0.7
+        },
+        {
+          "foodName": "Gergelim em sementes",
+          "displayName": "Gergelim",
+          "amountInGrams": 6.0,
+          "displayUnit": "colher de chá",
+          "displayQuantity": 1.5
+        }
+      ]
+    },
+    {
+      "title": "Hambúrguer Caseiro de Patinho com Salada de Rúcula e Batata-Doce",
+      "category": "Jantar",
+      "proteinType": "BOVINA",
+      "servingsYield": 1.0,
+      "prepInstructions": "Grelhe o hambúrguer caseiro magro de patinho e sirva no prato com batata-doce na airfryer, rúcula fresca e tomate-cereja.",
+      "ingredients": [
+        {
+          "foodName": "Hambúrguer bovino caseiro magro grelhado",
+          "displayName": "Hambúrguer magro",
+          "amountInGrams": 120.0,
+          "displayUnit": "unidade",
+          "displayQuantity": 1.2
+        },
+        {
+          "foodName": "Batata-doce em palitos na airfryer",
+          "displayName": "Batata-doce na airfryer",
+          "amountInGrams": 120.0,
+          "displayUnit": "porção",
+          "displayQuantity": 1.0
+        },
+        {
+          "foodName": "Rúcula crua",
+          "displayName": "Rúcula fresca",
+          "amountInGrams": 40.0,
+          "displayUnit": "prato de sobremesa",
+          "displayQuantity": 1.0
+        },
+        {
+          "foodName": "Tomate-cereja cru",
+          "displayName": "Tomate-cereja",
+          "amountInGrams": 60.0,
+          "displayUnit": "unidade",
+          "displayQuantity": 6.0
+        }
+      ]
+    },
+    {
+      "title": "Sopa de Legumes com Músculo Bovino",
+      "category": "Jantar",
+      "proteinType": "BOVINA",
+      "servingsYield": 2.0,
+      "prepInstructions": "Cozinhe o músculo em cubos até desmanchar e junte cenoura, chuchu, abobrinha e batata baroa em cubos pequenos até ficarem macios.",
+      "ingredients": [
+        {
+          "foodName": "Músculo bovino cozido",
+          "displayName": "Músculo em cubos",
+          "amountInGrams": 180.0,
+          "displayUnit": "pedaço médio",
+          "displayQuantity": 2.0
+        },
+        {
+          "foodName": "Cenoura cozida",
+          "displayName": "Cenoura em cubos",
+          "amountInGrams": 90.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 3.0
+        },
+        {
+          "foodName": "Chuchu cozido",
+          "displayName": "Chuchu em cubos",
+          "amountInGrams": 100.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 4.0
+        },
+        {
+          "foodName": "Batata baroa cozida",
+          "displayName": "Batata baroa",
+          "amountInGrams": 100.0,
+          "displayUnit": "pedaço médio",
+          "displayQuantity": 2.0
+        },
+        {
+          "foodName": "Cheiro-verde fresco picado",
+          "displayName": "Cheiro-verde",
+          "amountInGrams": 8.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 1.5
+        }
+      ]
+    },
+    {
+      "title": "Lombo Suíno na Airfryer com Repolho Refogado e Purê de Abóbora",
+      "category": "Jantar",
+      "proteinType": "SUINA",
+      "servingsYield": 1.0,
+      "prepInstructions": "Asse fatias de lombo suíno temperadas com alho e limão na airfryer. Sirva com purê de abóbora cabotiá e repolho roxo refogado.",
+      "ingredients": [
+        {
+          "foodName": "Lombo suíno na airfryer",
+          "displayName": "Lombo suíno",
+          "amountInGrams": 130.0,
+          "displayUnit": "fatia média",
+          "displayQuantity": 1.4
+        },
+        {
+          "foodName": "Purê de abóbora cabotiá",
+          "displayName": "Purê de abóbora",
+          "amountInGrams": 120.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 4.0
+        },
+        {
+          "foodName": "Repolho roxo refogado",
+          "displayName": "Repolho roxo refogado",
+          "amountInGrams": 80.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 4.0
+        }
+      ]
+    },
+    {
+      "title": "Filé Mignon Suíno com Cogumelos Shitake e Arroz de Couve-Flor",
+      "category": "Jantar",
+      "proteinType": "SUINA",
+      "servingsYield": 1.0,
+      "prepInstructions": "Sele medalhões de filé mignon suíno com páprica e alecrim. Sirva com cogumelo shitake refogado e arroz de couve-flor.",
+      "ingredients": [
+        {
+          "foodName": "Filé mignon suíno grelhado",
+          "displayName": "Filé mignon suíno",
+          "amountInGrams": 130.0,
+          "displayUnit": "medalhão",
+          "displayQuantity": 1.4
+        },
+        {
+          "foodName": "Cogumelo shitake refogado",
+          "displayName": "Cogumelo shitake",
+          "amountInGrams": 70.0,
+          "displayUnit": "xícara",
+          "displayQuantity": 0.8
+        },
+        {
+          "foodName": "Arroz de couve-flor refogado",
+          "displayName": "Arroz de couve-flor",
+          "amountInGrams": 120.0,
+          "displayUnit": "xícara",
+          "displayQuantity": 1.0
+        },
+        {
+          "foodName": "Azeite de oliva extravirgem",
+          "displayName": "Azeite de oliva",
+          "amountInGrams": 5.0,
+          "displayUnit": "colher de chá",
+          "displayQuantity": 1.0
+        }
+      ]
+    },
+    {
+      "title": "Sassami de Frango Grelhado com Salada Colorida e Abacate",
+      "category": "Jantar",
+      "proteinType": "AVES",
+      "servingsYield": 1.0,
+      "prepInstructions": "Grelhe os filezinhos sassami com limão e orégano. Monte uma salada grande com alface americana, pepino, cenoura ralada e cubos de abacate.",
+      "ingredients": [
+        {
+          "foodName": "Sassami de frango grelhado",
+          "displayName": "Sassami grelhado",
+          "amountInGrams": 135.0,
+          "displayUnit": "unidade",
+          "displayQuantity": 3.0
+        },
+        {
+          "foodName": "Alface americana crua",
+          "displayName": "Alface americana",
+          "amountInGrams": 50.0,
+          "displayUnit": "prato de sobremesa",
+          "displayQuantity": 1.0
+        },
+        {
+          "foodName": "Pepino cru com casca",
+          "displayName": "Pepino fatiado",
+          "amountInGrams": 60.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 3.0
+        },
+        {
+          "foodName": "Cenoura ralada crua",
+          "displayName": "Cenoura ralada",
+          "amountInGrams": 40.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 2.5
+        },
+        {
+          "foodName": "Abacate cru",
+          "displayName": "Abacate em cubos",
+          "amountInGrams": 50.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 2.0
+        }
+      ]
+    },
+    {
+      "title": "Canja Leve de Frango com Arroz e Cenoura",
+      "category": "Jantar",
+      "proteinType": "AVES",
+      "servingsYield": 2.0,
+      "prepInstructions": "Cozinhe o peito de frango desfiado no caldo caseiro com arroz branco, cenoura em cubinhos, alho e cheiro-verde até encorpar.",
+      "ingredients": [
+        {
+          "foodName": "Peito de frango cozido desfiado",
+          "displayName": "Frango desfiado",
+          "amountInGrams": 160.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 6.0
+        },
+        {
+          "foodName": "Arroz branco cozido",
+          "displayName": "Arroz cozido",
+          "amountInGrams": 120.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 5.0
+        },
+        {
+          "foodName": "Cenoura cozida",
+          "displayName": "Cenoura em cubos",
+          "amountInGrams": 80.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 3.0
+        },
+        {
+          "foodName": "Caldo de legumes caseiro",
+          "displayName": "Caldo caseiro",
+          "amountInGrams": 400.0,
+          "displayUnit": "concha",
+          "displayQuantity": 3.0
+        },
+        {
+          "foodName": "Cheiro-verde fresco picado",
+          "displayName": "Cheiro-verde",
+          "amountInGrams": 10.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 2.0
+        }
+      ]
+    },
+    {
+      "title": "Filé de Merluza Assado com Vagem e Batata Inglesa",
+      "category": "Jantar",
+      "proteinType": "PEIXE",
+      "servingsYield": 1.0,
+      "prepInstructions": "Asse o filé de merluza com tomate, limão e azeite por 18 minutos. Sirva com vagem cozida e batata inglesa cozida.",
+      "ingredients": [
+        {
+          "foodName": "Filé de merluza assado",
+          "displayName": "Filé de merluza",
+          "amountInGrams": 150.0,
+          "displayUnit": "filé médio",
+          "displayQuantity": 1.3
+        },
+        {
+          "foodName": "Vagem cozida",
+          "displayName": "Vagem cozida",
+          "amountInGrams": 80.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 3.5
+        },
+        {
+          "foodName": "Batata inglesa cozida",
+          "displayName": "Batata inglesa",
+          "amountInGrams": 120.0,
+          "displayUnit": "unidade média",
+          "displayQuantity": 1.0
+        },
+        {
+          "foodName": "Azeite de oliva extravirgem",
+          "displayName": "Azeite de oliva",
+          "amountInGrams": 5.0,
+          "displayUnit": "colher de chá",
+          "displayQuantity": 1.0
+        }
+      ]
+    },
+    {
+      "title": "Lula Grelhada com Salada de Folhas e Palmito Pupunha",
+      "category": "Jantar",
+      "proteinType": "FRUTOS_DO_MAR",
+      "servingsYield": 1.0,
+      "prepInstructions": "Grelhe rapidamente a lula com alho e limão e sirva sobre cama de agrião, rúcula, palmito pupunha e tomate-cereja.",
+      "ingredients": [
+        {
+          "foodName": "Lula grelhada",
+          "displayName": "Lula grelhada",
+          "amountInGrams": 140.0,
+          "displayUnit": "xícara",
+          "displayQuantity": 1.2
+        },
+        {
+          "foodName": "Palmito pupunha em conserva",
+          "displayName": "Palmito pupunha",
+          "amountInGrams": 60.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 2.0
+        },
+        {
+          "foodName": "Agrião cru",
+          "displayName": "Agrião",
+          "amountInGrams": 35.0,
+          "displayUnit": "prato de sobremesa",
+          "displayQuantity": 1.0
+        },
+        {
+          "foodName": "Tomate-cereja cru",
+          "displayName": "Tomate-cereja",
+          "amountInGrams": 50.0,
+          "displayUnit": "unidade",
+          "displayQuantity": 5.0
+        },
+        {
+          "foodName": "Azeite de oliva extravirgem",
+          "displayName": "Azeite de oliva",
+          "amountInGrams": 5.0,
+          "displayUnit": "colher de chá",
+          "displayQuantity": 1.0
+        }
+      ]
+    },
+    {
+      "title": "Proteína de Soja Refogada com Caponata de Berinjela",
+      "category": "Jantar",
+      "proteinType": "VEGETAL",
+      "servingsYield": 2.0,
+      "prepInstructions": "Refogue a proteína texturizada de soja já hidratada com alho, cebola e molho de tomate. Sirva acompanhada de caponata de berinjela.",
+      "ingredients": [
+        {
+          "foodName": "Proteína texturizada de soja hidratada",
+          "displayName": "PTS hidratada",
+          "amountInGrams": 200.0,
+          "displayUnit": "xícara",
+          "displayQuantity": 1.6
+        },
+        {
+          "foodName": "Caponata de berinjela caseira",
+          "displayName": "Caponata de berinjela",
+          "amountInGrams": 150.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 6.0
+        },
+        {
+          "foodName": "Molho de tomate caseiro",
+          "displayName": "Molho de tomate",
+          "amountInGrams": 80.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 4.0
+        },
+        {
+          "foodName": "Arroz integral cozido",
+          "displayName": "Arroz integral",
+          "amountInGrams": 140.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 5.5
+        }
+      ]
+    },
+    {
+      "title": "Patê Cremoso de Atum com Ricota e Torrada Integral",
+      "category": "Lanches",
+      "proteinType": "PEIXE",
+      "servingsYield": 2.0,
+      "prepInstructions": "Misture o atum em água drenado com ricota fresca, iogurte natural desnatado e cheiro-verde. Sirva com torradas integrais.",
+      "ingredients": [
+        {
+          "foodName": "Atum em água drenado",
+          "displayName": "Atum em água",
+          "amountInGrams": 120.0,
+          "displayUnit": "lata drenada",
+          "displayQuantity": 1.0
+        },
+        {
+          "foodName": "Queijo ricota fresca",
+          "displayName": "Ricota fresca",
+          "amountInGrams": 60.0,
+          "displayUnit": "fatia",
+          "displayQuantity": 2.0
+        },
+        {
+          "foodName": "Iogurte natural desnatado",
+          "displayName": "Iogurte desnatado",
+          "amountInGrams": 40.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 2.0
+        },
+        {
+          "foodName": "Torrada integral",
+          "displayName": "Torrada integral",
+          "amountInGrams": 48.0,
+          "displayUnit": "unidade",
+          "displayQuantity": 4.0
+        }
+      ]
+    },
+    {
+      "title": "Grão-de-Bico Crocante Temperado com Páprica",
+      "category": "Lanches",
+      "proteinType": "VEGETAL",
+      "servingsYield": 2.0,
+      "prepInstructions": "Misture o grão-de-bico cozido e bem seco com azeite e páprica defumada e leve à airfryer até ficar crocante.",
+      "ingredients": [
+        {
+          "foodName": "Grão-de-bico cozido",
+          "displayName": "Grão-de-bico",
+          "amountInGrams": 160.0,
+          "displayUnit": "xícara",
+          "displayQuantity": 1.0
+        },
+        {
+          "foodName": "Azeite de oliva extravirgem",
+          "displayName": "Azeite de oliva",
+          "amountInGrams": 6.0,
+          "displayUnit": "colher de chá",
+          "displayQuantity": 1.2
+        },
+        {
+          "foodName": "Páprica defumada",
+          "displayName": "Páprica defumada",
+          "amountInGrams": 3.0,
+          "displayUnit": "colher de chá",
+          "displayQuantity": 1.0
+        }
+      ]
+    },
+    {
+      "title": "Wrap Frio de Blanquet de Peru, Cream Cheese Light e Cenoura",
+      "category": "Lanches",
+      "proteinType": "AVES",
+      "servingsYield": 1.0,
+      "prepInstructions": "Espalhe cream cheese light na tortilha integral, distribua fatias de blanquet de peru, cenoura ralada e rúcula e enrole firme.",
+      "ingredients": [
+        {
+          "foodName": "Tortilha integral para wrap",
+          "displayName": "Tortilha integral",
+          "amountInGrams": 42.0,
+          "displayUnit": "unidade",
+          "displayQuantity": 1.0
+        },
+        {
+          "foodName": "Blanquet de peru fatiado",
+          "displayName": "Blanquet de peru",
+          "amountInGrams": 45.0,
+          "displayUnit": "fatia",
+          "displayQuantity": 3.0
+        },
+        {
+          "foodName": "Cream cheese light",
+          "displayName": "Cream cheese light",
+          "amountInGrams": 20.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 1.0
+        },
+        {
+          "foodName": "Cenoura ralada crua",
+          "displayName": "Cenoura ralada",
+          "amountInGrams": 30.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 2.0
+        },
+        {
+          "foodName": "Rúcula crua",
+          "displayName": "Rúcula",
+          "amountInGrams": 15.0,
+          "displayUnit": "prato de sobremesa",
+          "displayQuantity": 0.5
+        }
+      ]
+    },
+    {
+      "title": "Smoothie de Frutas Vermelhas com Iogurte e Whey",
+      "category": "Lanches",
+      "proteinType": null,
+      "servingsYield": 1.0,
+      "prepInstructions": "Bata no liquidificador os morangos congelados, mirtilos, iogurte natural desnatado e whey isolado até ficar cremoso.",
+      "ingredients": [
+        {
+          "foodName": "Morango congelado",
+          "displayName": "Morango congelado",
+          "amountInGrams": 80.0,
+          "displayUnit": "xícara",
+          "displayQuantity": 0.6
+        },
+        {
+          "foodName": "Mirtilo congelado",
+          "displayName": "Mirtilo congelado",
+          "amountInGrams": 50.0,
+          "displayUnit": "xícara",
+          "displayQuantity": 0.4
+        },
+        {
+          "foodName": "Iogurte natural desnatado",
+          "displayName": "Iogurte desnatado",
+          "amountInGrams": 150.0,
+          "displayUnit": "copo",
+          "displayQuantity": 0.9
+        },
+        {
+          "foodName": "Whey protein isolado",
+          "displayName": "Whey protein isolado",
+          "amountInGrams": 25.0,
+          "displayUnit": "scoop",
+          "displayQuantity": 0.8
+        }
+      ]
+    },
+    {
+      "title": "Bolo de Banana com Aveia e Cacau em Fatias",
+      "category": "Lanches",
+      "proteinType": "OVOS",
+      "servingsYield": 4.0,
+      "prepInstructions": "Bata as bananas nanicas maduras com os ovos e misture aveia em flocos e cacau 100%. Asse em forma pequena a 180°C por 25 minutos.",
+      "ingredients": [
+        {
+          "foodName": "Banana nanica crua",
+          "displayName": "Banana nanica",
+          "amountInGrams": 240.0,
+          "displayUnit": "unidade",
+          "displayQuantity": 3.0
+        },
+        {
+          "foodName": "Ovo de galinha inteiro cru",
+          "displayName": "Ovos inteiros",
+          "amountInGrams": 150.0,
+          "displayUnit": "unidade",
+          "displayQuantity": 3.0
+        },
+        {
+          "foodName": "Aveia em flocos",
+          "displayName": "Aveia em flocos",
+          "amountInGrams": 120.0,
+          "displayUnit": "xícara",
+          "displayQuantity": 1.3
+        },
+        {
+          "foodName": "Cacau em pó 100%",
+          "displayName": "Cacau em pó",
+          "amountInGrams": 20.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 2.0
+        }
+      ]
+    },
+    {
+      "title": "Ovos de Codorna Temperados com Azeitona e Tomate-Cereja",
+      "category": "Lanches",
+      "proteinType": "OVOS",
+      "servingsYield": 1.0,
+      "prepInstructions": "Sirva os ovos de codorna cozidos e descascados com tomate-cereja, azeitonas verdes e um fio de azeite com orégano.",
+      "ingredients": [
+        {
+          "foodName": "Ovo de codorna cozido",
+          "displayName": "Ovos de codorna",
+          "amountInGrams": 60.0,
+          "displayUnit": "unidade",
+          "displayQuantity": 6.0
+        },
+        {
+          "foodName": "Tomate-cereja cru",
+          "displayName": "Tomate-cereja",
+          "amountInGrams": 60.0,
+          "displayUnit": "unidade",
+          "displayQuantity": 6.0
+        },
+        {
+          "foodName": "Azeitona verde em conserva",
+          "displayName": "Azeitona verde",
+          "amountInGrams": 20.0,
+          "displayUnit": "unidade",
+          "displayQuantity": 5.0
+        },
+        {
+          "foodName": "Azeite de oliva extravirgem",
+          "displayName": "Azeite de oliva",
+          "amountInGrams": 4.0,
+          "displayUnit": "colher de chá",
+          "displayQuantity": 0.8
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,352 @@
+{
+  "plans": [
+    {
+      "id": "plan_frango_pratico_1600",
+      "title": "Dia Prático com Frango (~1.600 kcal)",
+      "description": "Combinações rápidas do dia a dia com foco em frango e alta saciedade.",
+      "primaryProteinType": "AVES",
+      "targetKcalLabel": "~1.600 kcal",
+      "entries": [
+        {
+          "mealType": "BREAKFAST",
+          "entryType": "RECIPE",
+          "referenceName": "Crepioca Recheada com Frango Desfiado e Cottage",
+          "servings": 1.0
+        },
+        {
+          "mealType": "BREAKFAST",
+          "entryType": "FOOD",
+          "referenceName": "Café coado sem açúcar",
+          "amountInGrams": 150.0,
+          "displayUnit": "xícara",
+          "displayQuantity": 1.0
+        },
+        {
+          "mealType": "LUNCH",
+          "entryType": "RECIPE",
+          "referenceName": "Prato Brasileiro Clássico com Frango Grelhado",
+          "servings": 1.0
+        },
+        {
+          "mealType": "SNACKS",
+          "entryType": "RECIPE",
+          "referenceName": "Iogurte Grego com Morangos, Chia e Amêndoas",
+          "servings": 1.0
+        },
+        {
+          "mealType": "DINNER",
+          "entryType": "RECIPE",
+          "referenceName": "Wrap Integral de Frango Desfiado com Cottage e Rúcula",
+          "servings": 1.0
+        }
+      ]
+    },
+    {
+      "id": "plan_bovino_magro_1750",
+      "title": "Dia Proteico com Carne Bovina (~1.750 kcal)",
+      "description": "Cortes bovinos magros (patinho e carne de panela) com tubérculos brasileiros.",
+      "primaryProteinType": "BOVINA",
+      "targetKcalLabel": "~1.750 kcal",
+      "entries": [
+        {
+          "mealType": "BREAKFAST",
+          "entryType": "RECIPE",
+          "referenceName": "Pão Francês Integral com Carne Desfiada de Patinho",
+          "servings": 1.0
+        },
+        {
+          "mealType": "LUNCH",
+          "entryType": "RECIPE",
+          "referenceName": "Patinho Grelhado Acebolado com Arroz Integral e Feijão Carioca",
+          "servings": 1.0
+        },
+        {
+          "mealType": "SNACKS",
+          "entryType": "RECIPE",
+          "referenceName": "Maçã com Castanha-do-Pará e Iogurte Natural",
+          "servings": 1.0
+        },
+        {
+          "mealType": "DINNER",
+          "entryType": "RECIPE",
+          "referenceName": "Escondidinho Fit de Batata-Doce com Patinho Moído",
+          "servings": 1.0
+        }
+      ]
+    },
+    {
+      "id": "plan_bovino_cortes_1900",
+      "title": "Cortes Bovinos do Dia a Dia (~1.900 kcal)",
+      "description": "Alcatra na airfryer e hambúrguer caseiro magro para manter variedade no emagrecimento.",
+      "primaryProteinType": "BOVINA",
+      "targetKcalLabel": "~1.900 kcal",
+      "entries": [
+        {
+          "mealType": "BREAKFAST",
+          "entryType": "RECIPE",
+          "referenceName": "Ovos Mexidos com Queijo Minas e Pão Integral",
+          "servings": 1.0
+        },
+        {
+          "mealType": "LUNCH",
+          "entryType": "RECIPE",
+          "referenceName": "Alcatra na Airfryer com Mandioca Cozida e Couve Refogada",
+          "servings": 1.0
+        },
+        {
+          "mealType": "SNACKS",
+          "entryType": "RECIPE",
+          "referenceName": "Vitamina Proteica de Banana com Pasta de Amendoim",
+          "servings": 1.0
+        },
+        {
+          "mealType": "DINNER",
+          "entryType": "RECIPE",
+          "referenceName": "Hambúrguer Caseiro de Patinho com Salada de Rúcula e Batata-Doce",
+          "servings": 1.0
+        }
+      ]
+    },
+    {
+      "id": "plan_suino_leve_1700",
+      "title": "Dia Leve com Cortes Suínos (~1.700 kcal)",
+      "description": "Mostra como bisteca na airfryer e filé mignon suíno entram com folga na meta.",
+      "primaryProteinType": "SUINA",
+      "targetKcalLabel": "~1.700 kcal",
+      "entries": [
+        {
+          "mealType": "BREAKFAST",
+          "entryType": "RECIPE",
+          "referenceName": "Tapioca Cremosa com Queijo Minas e Tomate",
+          "servings": 1.0
+        },
+        {
+          "mealType": "LUNCH",
+          "entryType": "RECIPE",
+          "referenceName": "Bisteca Suína na Airfryer com Tutu de Feijão e Couve",
+          "servings": 1.0
+        },
+        {
+          "mealType": "SNACKS",
+          "entryType": "RECIPE",
+          "referenceName": "Bowl de Iogurte Proteico com Banana, Linhaça e Nozes",
+          "servings": 1.0
+        },
+        {
+          "mealType": "DINNER",
+          "entryType": "RECIPE",
+          "referenceName": "Filé Mignon Suíno Assado com Mandioquinha e Vagem",
+          "servings": 1.0
+        }
+      ]
+    },
+    {
+      "id": "plan_peixe_leve_1550",
+      "title": "Dia Leve com Peixes (~1.550 kcal)",
+      "description": "Refeições leves e ricas em proteína com tilápia, atum e merluza.",
+      "primaryProteinType": "PEIXE",
+      "targetKcalLabel": "~1.550 kcal",
+      "entries": [
+        {
+          "mealType": "BREAKFAST",
+          "entryType": "RECIPE",
+          "referenceName": "Mamão Papaia com Iogurte Grego e Granola",
+          "servings": 1.0
+        },
+        {
+          "mealType": "LUNCH",
+          "entryType": "RECIPE",
+          "referenceName": "Filé de Tilápia Grelhado com Purê e Abobrinha",
+          "servings": 1.0
+        },
+        {
+          "mealType": "SNACKS",
+          "entryType": "RECIPE",
+          "referenceName": "Patê Cremoso de Atum com Ricota e Torrada Integral",
+          "servings": 1.0
+        },
+        {
+          "mealType": "DINNER",
+          "entryType": "RECIPE",
+          "referenceName": "Filé de Merluza Assado com Vagem e Batata Inglesa",
+          "servings": 1.0
+        }
+      ]
+    },
+    {
+      "id": "plan_salmao_frutos_mar_1800",
+      "title": "Salmão e Frutos do Mar (~1.800 kcal)",
+      "description": "Cardápio rico em ômega-3 e proteínas marinhas com salmão e lula.",
+      "primaryProteinType": "FRUTOS_DO_MAR",
+      "targetKcalLabel": "~1.800 kcal",
+      "entries": [
+        {
+          "mealType": "BREAKFAST",
+          "entryType": "RECIPE",
+          "referenceName": "Torrada Integral com Abacate e Ovo Pochê",
+          "servings": 1.0
+        },
+        {
+          "mealType": "LUNCH",
+          "entryType": "RECIPE",
+          "referenceName": "Bowl de Salmão Grelhado com Quinoa e Aspargos",
+          "servings": 1.0
+        },
+        {
+          "mealType": "SNACKS",
+          "entryType": "RECIPE",
+          "referenceName": "Smoothie de Frutas Vermelhas com Iogurte e Whey",
+          "servings": 1.0
+        },
+        {
+          "mealType": "DINNER",
+          "entryType": "RECIPE",
+          "referenceName": "Lula Grelhada com Salada de Folhas e Palmito Pupunha",
+          "servings": 1.0
+        }
+      ]
+    },
+    {
+      "id": "plan_ovos_economico_1550",
+      "title": "Dia Prático e Econômico (~1.550 kcal)",
+      "description": "Ovos, cuscuz, sobrecoxa e omelete usando ingredientes acessíveis de mercado.",
+      "primaryProteinType": "OVOS",
+      "targetKcalLabel": "~1.550 kcal",
+      "entries": [
+        {
+          "mealType": "BREAKFAST",
+          "entryType": "RECIPE",
+          "referenceName": "Cuscuz com Ovo Mexido e Tomate-Cereja",
+          "servings": 1.0
+        },
+        {
+          "mealType": "LUNCH",
+          "entryType": "RECIPE",
+          "referenceName": "Sobrecoxa Assada sem Pele com Arroz Parboilizado e Brócolis",
+          "servings": 1.0
+        },
+        {
+          "mealType": "SNACKS",
+          "entryType": "RECIPE",
+          "referenceName": "Ovos de Codorna Temperados com Azeitona e Tomate-Cereja",
+          "servings": 1.0
+        },
+        {
+          "mealType": "DINNER",
+          "entryType": "RECIPE",
+          "referenceName": "Omelete Verde de Espinafre e Ricota",
+          "servings": 1.0
+        }
+      ]
+    },
+    {
+      "id": "plan_vegetariano_1650",
+      "title": "Dia Vegetariano Equilibrado (~1.650 kcal)",
+      "description": "Base vegetal com tofu, lentilha, grão-de-bico e proteína de soja.",
+      "primaryProteinType": "VEGETAL",
+      "targetKcalLabel": "~1.650 kcal",
+      "entries": [
+        {
+          "mealType": "BREAKFAST",
+          "entryType": "RECIPE",
+          "referenceName": "Torrada Integral com Tofu Mexido e Cúrcuma",
+          "servings": 1.0
+        },
+        {
+          "mealType": "LUNCH",
+          "entryType": "RECIPE",
+          "referenceName": "Tofu Grelhado com Quinoa, Brócolis e Molho Shoyu",
+          "servings": 1.0
+        },
+        {
+          "mealType": "SNACKS",
+          "entryType": "RECIPE",
+          "referenceName": "Grão-de-Bico Crocante Temperado com Páprica",
+          "servings": 1.0
+        },
+        {
+          "mealType": "DINNER",
+          "entryType": "RECIPE",
+          "referenceName": "Refogado de Lentilha com Legumes e Arroz Integral",
+          "servings": 1.0
+        }
+      ]
+    },
+    {
+      "id": "plan_low_carb_variado_1450",
+      "title": "Dia Reduzido em Carboidratos (~1.450 kcal)",
+      "description": "Mais proteínas e vegetais com berinjela recheada e omelete de claras.",
+      "primaryProteinType": "BOVINA",
+      "targetKcalLabel": "~1.450 kcal",
+      "entries": [
+        {
+          "mealType": "BREAKFAST",
+          "entryType": "RECIPE",
+          "referenceName": "Omelete de Claras com Peito de Frango e Abobrinha",
+          "servings": 1.0
+        },
+        {
+          "mealType": "LUNCH",
+          "entryType": "RECIPE",
+          "referenceName": "Sassami de Frango Grelhado com Salada Colorida e Abacate",
+          "servings": 1.0
+        },
+        {
+          "mealType": "SNACKS",
+          "entryType": "RECIPE",
+          "referenceName": "Palitos de Cenoura e Pepino com Homus",
+          "servings": 1.0
+        },
+        {
+          "mealType": "DINNER",
+          "entryType": "RECIPE",
+          "referenceName": "Berinjela Recheada com Patinho Moído e Mussarela",
+          "servings": 1.0
+        }
+      ]
+    },
+    {
+      "id": "plan_nordeste_tradicional_1800",
+      "title": "Sabores Brasileiros Variados (~1.800 kcal)",
+      "description": "Cuscuz nordestino, moqueca leve e canja caseira equilibrados para o dia todo.",
+      "primaryProteinType": "AVES",
+      "targetKcalLabel": "~1.800 kcal",
+      "entries": [
+        {
+          "mealType": "BREAKFAST",
+          "entryType": "RECIPE",
+          "referenceName": "Cuscuz Nordestino com Frango e Requeijão Light",
+          "servings": 1.0
+        },
+        {
+          "mealType": "LUNCH",
+          "entryType": "RECIPE",
+          "referenceName": "Moqueca Leve de Pescada com Arroz Branco e Farofa Crocante",
+          "servings": 1.0
+        },
+        {
+          "mealType": "SNACKS",
+          "entryType": "FOOD",
+          "referenceName": "Goiaba vermelha crua",
+          "amountInGrams": 150.0,
+          "displayUnit": "unidade",
+          "displayQuantity": 1.0
+        },
+        {
+          "mealType": "SNACKS",
+          "entryType": "FOOD",
+          "referenceName": "Castanha de caju torrada sem sal",
+          "amountInGrams": 15.0,
+          "displayUnit": "colher de sopa",
+          "displayQuantity": 1.0
+        },
+        {
+          "mealType": "DINNER",
+          "entryType": "RECIPE",
+          "referenceName": "Canja Leve de Frango com Arroz e Cenoura",
+          "servings": 1.0
+        }
+      ]
+    }
+  ]
+}
