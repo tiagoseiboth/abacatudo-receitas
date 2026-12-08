@@ -21,7 +21,10 @@ import java.util.Base64
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 
-/** Implementação da camada de IA utilizando a API REST multimodal do Gemini (Gemini 4 Hydrogen com fallback automático) em pt-BR. */
+/**
+ * Implementação da camada de IA utilizando a API REST multimodal do Gemini em pt-BR,
+ * com alternância automática (round-robin), failover imediato em alta demanda e cooldown por modelo.
+ */
 class GeminiAiNutritionService(
     private val baseUrl: String = DEFAULT_BASE_URL,
     private val apiKeyProvider: suspend () -> String,
@@ -30,10 +33,21 @@ class GeminiAiNutritionService(
     private val json: Json = defaultJson(),
     private val modelCandidates: List<String> = DEFAULT_MODELS,
     private val enableDynamicModelDiscovery: Boolean = true,
+    private val enableRoundRobinRotation: Boolean = true,
+    private val clockMs: () -> Long = { System.nanoTime() / 1_000_000L },
 ) : AiNutritionService {
 
+    private val routingLock = Any()
+
     @Volatile
-    private var preferredModel: String? = null
+    override var lastUsedModel: String? = null
+        private set
+
+    private var rotationIndex: Int = 0
+    private var lastApiKeyHash: Int? = null
+    private val modelCooldownUntilMs = LinkedHashMap<String, Long>()
+    private var cachedDiscoveredModels: List<String> = emptyList()
+    private var discoveredModelsFetchedAtMs: Long? = null
 
     @OptIn(ExperimentalSerializationApi::class)
     private val requestJson: Json = Json(json) {
@@ -453,115 +467,289 @@ class GeminiAiNutritionService(
             }
         }
 
-        val initialCandidates = buildList {
-            preferredModel?.let(::add)
-            addAll(modelCandidates)
-        }.distinct()
+        val hasImage = imageBytes != null
+        val configured = modelCandidates
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+            .ifEmpty { DEFAULT_MODELS }
 
         return withContext(Dispatchers.IO) {
-            var lastNotFoundError: RemoteResult.Error? = null
+            val nowStart = clockMs()
+            val (healthyStatic, coolingStatic) = synchronized(routingLock) {
+                resetRoutingIfApiKeyChangedLocked(apiKey)
+                pruneExpiredCooldownsLocked(nowStart)
 
-            for (model in initialCandidates) {
-                when (val outcome = executeOnModel(model = model, apiKey = apiKey, parts = parts)) {
+                val rotated = if (enableRoundRobinRotation && configured.size > 1) {
+                    val startIdx = rotationIndex.mod(configured.size)
+                    configured.drop(startIdx) + configured.take(startIdx)
+                } else {
+                    configured
+                }
+
+                val healthy = rotated.filter { it !in modelCooldownUntilMs }
+                val cooling = rotated
+                    .filter { it in modelCooldownUntilMs }
+                    .sortedBy { modelCooldownUntilMs[it] ?: Long.MAX_VALUE }
+                healthy to cooling
+            }
+
+            val triedModels = LinkedHashSet<String>()
+            val retryableErrors = mutableListOf<RetryableFailureRecord>()
+            var timeoutAttempts = 0
+
+            suspend fun tryModel(model: String): RemoteResult<T>? {
+                if (!triedModels.add(model)) return null
+                when (val outcome = executeOnModel(model = model, apiKey = apiKey, parts = parts, hasImage = hasImage)) {
                     is HttpPostOutcome.Success -> {
-                        preferredModel = model
-                        return@withContext decodeGeminiResponse(outcome.body, decode)
-                    }
-                    is HttpPostOutcome.ModelNotFound -> {
-                        if (preferredModel == model) {
-                            preferredModel = null
+                        lastUsedModel = model
+                        synchronized(routingLock) {
+                            modelCooldownUntilMs.remove(model)
+                            if (enableRoundRobinRotation && configured.isNotEmpty()) {
+                                val idx = configured.indexOf(model)
+                                if (idx >= 0) {
+                                    rotationIndex = (idx + 1) % configured.size
+                                }
+                            }
                         }
-                        lastNotFoundError = outcome.error
+                        return decodeGeminiResponse(outcome.body, decode)
                     }
-                    is HttpPostOutcome.Failure -> return@withContext outcome.error
-                    is HttpPostOutcome.UnsupportedThinkingConfig -> Unit
+                    is HttpPostOutcome.RetryableModelError -> {
+                        if (outcome.cooldownMs > 0L) {
+                            val cooldownUntil = clockMs() + outcome.cooldownMs
+                            synchronized(routingLock) {
+                                modelCooldownUntilMs[model] = cooldownUntil
+                            }
+                        }
+                        retryableErrors.add(
+                            RetryableFailureRecord(
+                                model = model,
+                                reason = outcome.reason,
+                                httpCode = outcome.httpCode,
+                                error = outcome.error,
+                            ),
+                        )
+                        if (outcome.reason == RetryReason.TIMEOUT) {
+                            timeoutAttempts++
+                        }
+                        return null
+                    }
+                    is HttpPostOutcome.FatalFailure -> return outcome.error
+                    is HttpPostOutcome.UnsupportedOption -> return outcome.error
                 }
             }
 
-            if (enableDynamicModelDiscovery) {
-                val discoveredModels = discoverFallbackModels(
-                    apiKey = apiKey,
-                    alreadyTried = initialCandidates.toSet(),
-                )
-                for (model in discoveredModels.take(MAX_DYNAMIC_FALLBACK_ATTEMPTS)) {
-                    when (val outcome = executeOnModel(model = model, apiKey = apiKey, parts = parts)) {
-                        is HttpPostOutcome.Success -> {
-                            preferredModel = model
-                            return@withContext decodeGeminiResponse(outcome.body, decode)
+            // Fase A: tenta modelos estáticos saudáveis em ordem rotacionada
+            for (model in healthyStatic) {
+                if (triedModels.size >= MAX_TOTAL_MODEL_ATTEMPTS || timeoutAttempts >= MAX_TIMEOUT_ATTEMPTS) break
+                tryModel(model)?.let { return@withContext it }
+            }
+
+            // Fase B: descoberta dinâmica em cache caso os estáticos falhem ou estejam em cooldown
+            val discoveredAll = if (
+                enableDynamicModelDiscovery &&
+                triedModels.size < MAX_TOTAL_MODEL_ATTEMPTS &&
+                timeoutAttempts < MAX_TIMEOUT_ATTEMPTS
+            ) {
+                getDiscoveredFallbackModels(apiKey = apiKey, nowMs = clockMs())
+            } else {
+                emptyList()
+            }
+
+            if (discoveredAll.isNotEmpty()) {
+                val nowDisc = clockMs()
+                val (healthyDiscovered, coolingDiscovered) = synchronized(routingLock) {
+                    pruneExpiredCooldownsLocked(nowDisc)
+                    val available = discoveredAll.filter { it !in triedModels }
+                    val healthy = available.filter { it !in modelCooldownUntilMs }
+                    val cooling = available
+                        .filter { it in modelCooldownUntilMs }
+                        .sortedBy { modelCooldownUntilMs[it] ?: Long.MAX_VALUE }
+                    healthy to cooling
+                }
+
+                var dynamicTriedCount = 0
+                for (model in healthyDiscovered) {
+                    if (dynamicTriedCount >= MAX_DYNAMIC_FALLBACK_ATTEMPTS) break
+                    if (triedModels.size >= MAX_TOTAL_MODEL_ATTEMPTS || timeoutAttempts >= MAX_TIMEOUT_ATTEMPTS) break
+                    dynamicTriedCount++
+                    tryModel(model)?.let { return@withContext it }
+                }
+
+                // Fase C parcial para descobertos em cooldown apenas se ainda houver orçamento e nenhum sucesso
+                if (triedModels.size < MAX_TOTAL_MODEL_ATTEMPTS && timeoutAttempts < MAX_TIMEOUT_ATTEMPTS) {
+                    val coolingCombined = (coolingStatic + coolingDiscovered)
+                        .distinct()
+                        .filter { it !in triedModels }
+                        .sortedBy { model ->
+                            synchronized(routingLock) { modelCooldownUntilMs[model] ?: Long.MAX_VALUE }
                         }
-                        is HttpPostOutcome.ModelNotFound -> {
-                            lastNotFoundError = outcome.error
-                        }
-                        is HttpPostOutcome.Failure -> return@withContext outcome.error
-                        is HttpPostOutcome.UnsupportedThinkingConfig -> Unit
+                    for (model in coolingCombined) {
+                        if (triedModels.size >= MAX_TOTAL_MODEL_ATTEMPTS || timeoutAttempts >= MAX_TIMEOUT_ATTEMPTS) break
+                        tryModel(model)?.let { return@withContext it }
                     }
+                }
+            } else if (triedModels.size < MAX_TOTAL_MODEL_ATTEMPTS && timeoutAttempts < MAX_TIMEOUT_ATTEMPTS) {
+                // Fase C: todos os estáticos estavam em cooldown — tenta o de expiração mais próxima
+                for (model in coolingStatic) {
+                    if (triedModels.size >= MAX_TOTAL_MODEL_ATTEMPTS || timeoutAttempts >= MAX_TIMEOUT_ATTEMPTS) break
+                    tryModel(model)?.let { return@withContext it }
                 }
             }
 
-            lastNotFoundError ?: RemoteResult.Error(
+            selectBestAggregatedError(retryableErrors, triedModels.size)
+        }
+    }
+
+    private fun resetRoutingIfApiKeyChangedLocked(apiKey: String) {
+        val hash = apiKey.hashCode()
+        if (lastApiKeyHash != null && lastApiKeyHash != hash) {
+            modelCooldownUntilMs.clear()
+            cachedDiscoveredModels = emptyList()
+            discoveredModelsFetchedAtMs = null
+            rotationIndex = 0
+            lastUsedModel = null
+        }
+        lastApiKeyHash = hash
+    }
+
+    private fun pruneExpiredCooldownsLocked(nowMs: Long) {
+        val iterator = modelCooldownUntilMs.entries.iterator()
+        while (iterator.hasNext()) {
+            val entry = iterator.next()
+            if (entry.value <= nowMs) {
+                iterator.remove()
+            }
+        }
+    }
+
+    private fun selectBestAggregatedError(
+        records: List<RetryableFailureRecord>,
+        triedCount: Int,
+    ): RemoteResult.Error {
+        if (records.isEmpty()) {
+            return RemoteResult.Error(
                 kind = RemoteErrorKind.NETWORK_ERROR,
                 messagePtBr = "Modelo do Gemini indisponível para sua chave (HTTP 404). Verifique se a API está ativa no Google AI Studio.",
             )
         }
+
+        val count = triedCount.coerceAtLeast(1)
+        val rateLimited = records.lastOrNull { it.reason == RetryReason.RATE_LIMITED }
+        if (rateLimited != null) {
+            return RemoteResult.Error(
+                kind = RemoteErrorKind.RATE_LIMITED,
+                messagePtBr = "Todos os modelos Gemini testados ($count) atingiram o limite de requisições no momento. Aguarde cerca de 1 minuto e tente novamente.",
+            )
+        }
+
+        val overloaded = records.lastOrNull { it.reason == RetryReason.OVERLOADED }
+        if (overloaded != null) {
+            val codeLabel = if (overloaded.httpCode > 0) "HTTP ${overloaded.httpCode}" else "indisponível"
+            return RemoteResult.Error(
+                kind = RemoteErrorKind.NETWORK_ERROR,
+                messagePtBr = "Os modelos Gemini testados ($count) estão com alta demanda no momento ($codeLabel). Tente novamente em instantes.",
+            )
+        }
+
+        val timedOut = records.lastOrNull { it.reason == RetryReason.TIMEOUT }
+        if (timedOut != null) {
+            return RemoteResult.Error(
+                kind = RemoteErrorKind.TIMEOUT,
+                messagePtBr = "Os modelos Gemini testados ($count) demoraram mais que o esperado. Tente novamente em instantes.",
+            )
+        }
+
+        val unsupportedModality = records.lastOrNull { it.reason == RetryReason.UNSUPPORTED_MODALITY }
+        if (unsupportedModality != null) {
+            return RemoteResult.Error(
+                kind = RemoteErrorKind.NETWORK_ERROR,
+                messagePtBr = "Nenhum modelo Gemini disponível aceitou o envio da imagem no momento. Tente novamente em instantes.",
+            )
+        }
+
+        return records.last().error
     }
 
     private fun executeOnModel(
         model: String,
         apiKey: String,
         parts: List<GeminiPart>,
+        hasImage: Boolean,
     ): HttpPostOutcome {
         val cleanBase = baseUrl.trimEnd('/')
         val endpoint = "$cleanBase/v1beta/models/$model:generateContent"
+        var includeThinking = true
+        var includeJsonMime = true
 
-        val firstPayload = GeminiGenerateRequest(
-            contents = listOf(
-                GeminiContent(
-                    role = "user",
-                    parts = parts,
+        repeat(3) {
+            val payload = GeminiGenerateRequest(
+                contents = listOf(
+                    GeminiContent(
+                        role = "user",
+                        parts = parts,
+                    ),
                 ),
-            ),
-            generationConfig = GeminiGenerationConfig(
-                responseMimeType = "application/json",
-                thinkingConfig = GeminiThinkingConfig(thinkingLevel = "low"),
-            ),
-        )
-        val firstOutcome = performPost(
-            endpoint = endpoint,
-            apiKey = apiKey,
-            bodyJson = requestJson.encodeToString(firstPayload),
-        )
-        if (firstOutcome !is HttpPostOutcome.UnsupportedThinkingConfig) {
-            return firstOutcome
-        }
-
-        val fallbackPayload = GeminiGenerateRequest(
-            contents = listOf(
-                GeminiContent(
-                    role = "user",
-                    parts = parts,
+                generationConfig = GeminiGenerationConfig(
+                    responseMimeType = if (includeJsonMime) "application/json" else null,
+                    thinkingConfig = if (includeThinking) GeminiThinkingConfig(thinkingLevel = "low") else null,
                 ),
-            ),
-            generationConfig = GeminiGenerationConfig(
-                responseMimeType = "application/json",
-                thinkingConfig = null,
-            ),
-        )
-        return when (
-            val retryOutcome = performPost(
+            )
+            val outcome = performPost(
                 endpoint = endpoint,
                 apiKey = apiKey,
-                bodyJson = requestJson.encodeToString(fallbackPayload),
+                bodyJson = requestJson.encodeToString(payload),
+                hasImage = hasImage,
             )
-        ) {
-            is HttpPostOutcome.UnsupportedThinkingConfig -> HttpPostOutcome.Failure(retryOutcome.error)
-            else -> retryOutcome
+            when (outcome) {
+                is HttpPostOutcome.UnsupportedOption -> {
+                    when (outcome.option) {
+                        UnsupportedConfigOption.THINKING_CONFIG -> if (includeThinking) {
+                            includeThinking = false
+                        } else {
+                            return HttpPostOutcome.FatalFailure(outcome.error)
+                        }
+                        UnsupportedConfigOption.JSON_MIME -> if (includeJsonMime) {
+                            includeJsonMime = false
+                        } else {
+                            return HttpPostOutcome.FatalFailure(outcome.error)
+                        }
+                    }
+                }
+                else -> return outcome
+            }
         }
+
+        return HttpPostOutcome.FatalFailure(
+            RemoteResult.Error(
+                kind = RemoteErrorKind.NETWORK_ERROR,
+                messagePtBr = "Não foi possível consultar o modelo $model.",
+            ),
+        )
     }
 
-    private fun discoverFallbackModels(
+    private fun getDiscoveredFallbackModels(
         apiKey: String,
-        alreadyTried: Set<String>,
+        nowMs: Long,
     ): List<String> {
+        synchronized(routingLock) {
+            val fetchedAt = discoveredModelsFetchedAtMs
+            if (fetchedAt != null && (nowMs - fetchedAt) < DISCOVERY_CACHE_TTL_MS && cachedDiscoveredModels.isNotEmpty()) {
+                return cachedDiscoveredModels
+            }
+        }
+
+        val discovered = fetchAvailableModels(apiKey)
+        if (discovered.isNotEmpty()) {
+            synchronized(routingLock) {
+                cachedDiscoveredModels = discovered
+                discoveredModelsFetchedAtMs = clockMs()
+            }
+        }
+        return discovered
+    }
+
+    private fun fetchAvailableModels(apiKey: String): List<String> {
         val endpoint = "${baseUrl.trimEnd('/')}/v1beta/models"
         val request = Request.Builder()
             .url(endpoint)
@@ -588,7 +776,6 @@ class GeminiAiNutritionService(
             .map { it.name.removePrefix("models/").trim() }
             .filter { id ->
                 id.isNotBlank() &&
-                    id !in alreadyTried &&
                     (id.startsWith("gemini-") || id.startsWith("gemma-")) &&
                     EXCLUDED_MODEL_TOKENS.none { token -> token in id.lowercase() }
             }
@@ -602,22 +789,26 @@ class GeminiAiNutritionService(
         val exactPreference = when {
             lower == "gemini-4-hydrogen" -> 0
             lower.startsWith("gemini-4-hydrogen") -> 1
-            lower.startsWith("gemini-4-argon") -> 2
-            lower.startsWith("gemini-4-") -> 3
-            lower == "gemini-3.8-flash" -> 4
-            lower.startsWith("gemini-3.8-flash") -> 5
-            lower == "gemini-3.6-flash" -> 6
-            lower.startsWith("gemini-3.6-flash") -> 7
-            lower == "gemini-3.5-flash-lite" -> 8
-            lower.startsWith("gemini-3.5-flash-lite") -> 9
-            lower.startsWith("gemini-3.") && "flash" in lower -> 10
+            lower == "gemini-3.5-flash-lite" -> 2
+            lower.startsWith("gemini-3.5-flash-lite") -> 3
+            lower == "gemini-4-argon" -> 4
+            lower.startsWith("gemini-4-argon") -> 5
+            lower == "gemini-3.1-flash-lite" -> 6
+            lower.startsWith("gemini-3.1-flash-lite") -> 7
+            lower == "gemini-3.8-flash" -> 8
+            lower.startsWith("gemini-3.8-flash") -> 9
+            lower == "gemini-3.6-flash" -> 10
+            lower.startsWith("gemini-3.6-flash") -> 11
+            lower.startsWith("gemini-4-") -> 12
+            lower.startsWith("gemini-3.") && "flash" in lower -> 14
             lower.startsWith("gemini-") && ("flash" in lower || "hydrogen" in lower || "lite" in lower) -> 20
-            lower.startsWith("gemini-") -> 30
+            lower.startsWith("gemini-") -> 28
+            lower.startsWith("gemma-4-") -> 35
             else -> 40
         }
         val penalty = buildList {
             if ("-exp" in lower || "experimental" in lower) add(100)
-            if ("pro" in lower || "carbon" in lower || "neon" in lower || "ultra" in lower) add(5)
+            if ("pro" in lower || "carbon" in lower || "neon" in lower || "ultra" in lower) add(8)
         }.sum()
         return exactPreference + penalty
     }
@@ -626,6 +817,7 @@ class GeminiAiNutritionService(
         endpoint: String,
         apiKey: String,
         bodyJson: String,
+        hasImage: Boolean,
     ): HttpPostOutcome {
         val request = Request.Builder()
             .url(endpoint)
@@ -639,14 +831,15 @@ class GeminiAiNutritionService(
                 val code = response.code
                 val responseBody = response.body.string()
                 val sanitizedDetail = extractSanitizedErrorDetail(responseBody)
+                val retryAfterMs = parseRetryAfterMs(response.header("Retry-After"))
                 when {
-                    code == 401 || code == 403 -> HttpPostOutcome.Failure(
+                    code == 401 || code == 403 -> HttpPostOutcome.FatalFailure(
                         RemoteResult.Error(
                             kind = RemoteErrorKind.INVALID_API_KEY,
                             messagePtBr = "Chave da API do Gemini inválida ou sem permissão. Confira sua chave na aba Perfil.",
                         ),
                     )
-                    code == 400 && responseBody.contains("API_KEY_INVALID", ignoreCase = true) -> HttpPostOutcome.Failure(
+                    code == 400 && responseBody.contains("API_KEY_INVALID", ignoreCase = true) -> HttpPostOutcome.FatalFailure(
                         RemoteResult.Error(
                             kind = RemoteErrorKind.INVALID_API_KEY,
                             messagePtBr = "Chave da API do Gemini inválida. Confira sua chave na aba Perfil.",
@@ -655,37 +848,91 @@ class GeminiAiNutritionService(
                     code == 400 && (
                         responseBody.contains("thinkingConfig", ignoreCase = true) ||
                             responseBody.contains("thinkingLevel", ignoreCase = true)
-                        ) -> HttpPostOutcome.UnsupportedThinkingConfig(
-                        RemoteResult.Error(
+                        ) -> HttpPostOutcome.UnsupportedOption(
+                        option = UnsupportedConfigOption.THINKING_CONFIG,
+                        error = RemoteResult.Error(
                             kind = RemoteErrorKind.NETWORK_ERROR,
                             messagePtBr = buildHttpErrorMessage(code, sanitizedDetail),
                         ),
                     )
-                    code == 404 -> HttpPostOutcome.ModelNotFound(
-                        RemoteResult.Error(
+                    code == 400 && (
+                        responseBody.contains("JSON mode", ignoreCase = true) ||
+                            responseBody.contains("responseMimeType", ignoreCase = true) ||
+                            responseBody.contains("response_mime_type", ignoreCase = true)
+                        ) -> HttpPostOutcome.UnsupportedOption(
+                        option = UnsupportedConfigOption.JSON_MIME,
+                        error = RemoteResult.Error(
+                            kind = RemoteErrorKind.NETWORK_ERROR,
+                            messagePtBr = buildHttpErrorMessage(code, sanitizedDetail),
+                        ),
+                    )
+                    code == 400 && hasImage && UNSUPPORTED_MODALITY_HINTS.any {
+                        responseBody.contains(it, ignoreCase = true)
+                    } -> HttpPostOutcome.RetryableModelError(
+                        reason = RetryReason.UNSUPPORTED_MODALITY,
+                        httpCode = code,
+                        cooldownMs = 0L,
+                        error = RemoteResult.Error(
+                            kind = RemoteErrorKind.NETWORK_ERROR,
+                            messagePtBr = buildHttpErrorMessage(code, sanitizedDetail),
+                        ),
+                    )
+                    code == 404 -> HttpPostOutcome.RetryableModelError(
+                        reason = RetryReason.NOT_FOUND,
+                        httpCode = code,
+                        cooldownMs = COOLDOWN_NOT_FOUND_MS,
+                        error = RemoteResult.Error(
                             kind = RemoteErrorKind.NETWORK_ERROR,
                             messagePtBr = buildNotFoundMessage(sanitizedDetail),
                         ),
                     )
-                    code == 429 -> HttpPostOutcome.Failure(
-                        RemoteResult.Error(
+                    code == 429 -> HttpPostOutcome.RetryableModelError(
+                        reason = RetryReason.RATE_LIMITED,
+                        httpCode = code,
+                        cooldownMs = retryAfterMs ?: if (isDailyOrZeroQuota(responseBody)) {
+                            COOLDOWN_DAILY_QUOTA_MS
+                        } else {
+                            COOLDOWN_RATE_LIMIT_MS
+                        },
+                        error = RemoteResult.Error(
                             kind = RemoteErrorKind.RATE_LIMITED,
                             messagePtBr = "Limite de requisições da API do Gemini atingido. Aguarde alguns instantes e tente novamente.",
                         ),
                     )
-                    code == 408 || code == 504 -> HttpPostOutcome.Failure(
-                        RemoteResult.Error(
+                    code == 503 || code == 529 -> HttpPostOutcome.RetryableModelError(
+                        reason = RetryReason.OVERLOADED,
+                        httpCode = code,
+                        cooldownMs = retryAfterMs ?: COOLDOWN_OVERLOADED_MS,
+                        error = RemoteResult.Error(
+                            kind = RemoteErrorKind.NETWORK_ERROR,
+                            messagePtBr = buildHttpErrorMessage(code, sanitizedDetail),
+                        ),
+                    )
+                    code == 500 || code == 502 -> HttpPostOutcome.RetryableModelError(
+                        reason = RetryReason.OVERLOADED,
+                        httpCode = code,
+                        cooldownMs = retryAfterMs ?: COOLDOWN_SERVER_ERROR_MS,
+                        error = RemoteResult.Error(
+                            kind = RemoteErrorKind.NETWORK_ERROR,
+                            messagePtBr = buildHttpErrorMessage(code, sanitizedDetail),
+                        ),
+                    )
+                    code == 408 || code == 504 -> HttpPostOutcome.RetryableModelError(
+                        reason = RetryReason.TIMEOUT,
+                        httpCode = code,
+                        cooldownMs = retryAfterMs ?: COOLDOWN_SERVER_ERROR_MS,
+                        error = RemoteResult.Error(
                             kind = RemoteErrorKind.TIMEOUT,
                             messagePtBr = "A resposta da IA demorou mais que o esperado. Tente novamente em instantes.",
                         ),
                     )
-                    !response.isSuccessful -> HttpPostOutcome.Failure(
+                    !response.isSuccessful -> HttpPostOutcome.FatalFailure(
                         RemoteResult.Error(
                             kind = RemoteErrorKind.NETWORK_ERROR,
                             messagePtBr = buildHttpErrorMessage(code, sanitizedDetail),
                         ),
                     )
-                    responseBody.isBlank() -> HttpPostOutcome.Failure(
+                    responseBody.isBlank() -> HttpPostOutcome.FatalFailure(
                         RemoteResult.Error(
                             kind = RemoteErrorKind.PARSE_ERROR,
                             messagePtBr = "A IA retornou uma resposta vazia. Tente novamente.",
@@ -695,26 +942,37 @@ class GeminiAiNutritionService(
                 }
             }
         } catch (_: SocketTimeoutException) {
-            HttpPostOutcome.Failure(
-                RemoteResult.Error(
+            HttpPostOutcome.RetryableModelError(
+                reason = RetryReason.TIMEOUT,
+                httpCode = 0,
+                cooldownMs = COOLDOWN_SERVER_ERROR_MS,
+                error = RemoteResult.Error(
                     kind = RemoteErrorKind.TIMEOUT,
                     messagePtBr = "A resposta da IA demorou mais que o esperado. Tente novamente em instantes.",
                 ),
             )
         } catch (e: InterruptedIOException) {
             val isTimeout = e.message?.contains("timeout", ignoreCase = true) == true
-            HttpPostOutcome.Failure(
-                RemoteResult.Error(
-                    kind = if (isTimeout) RemoteErrorKind.TIMEOUT else RemoteErrorKind.NETWORK_ERROR,
-                    messagePtBr = if (isTimeout) {
-                        "A resposta da IA demorou mais que o esperado. Tente novamente em instantes."
-                    } else {
-                        "Falha na comunicação com a IA. Verifique sua internet e tente novamente."
-                    },
-                ),
-            )
+            if (isTimeout) {
+                HttpPostOutcome.RetryableModelError(
+                    reason = RetryReason.TIMEOUT,
+                    httpCode = 0,
+                    cooldownMs = COOLDOWN_SERVER_ERROR_MS,
+                    error = RemoteResult.Error(
+                        kind = RemoteErrorKind.TIMEOUT,
+                        messagePtBr = "A resposta da IA demorou mais que o esperado. Tente novamente em instantes.",
+                    ),
+                )
+            } else {
+                HttpPostOutcome.FatalFailure(
+                    RemoteResult.Error(
+                        kind = RemoteErrorKind.NETWORK_ERROR,
+                        messagePtBr = "Falha na comunicação com a IA. Verifique sua internet e tente novamente.",
+                    ),
+                )
+            }
         } catch (_: IOException) {
-            HttpPostOutcome.Failure(
+            HttpPostOutcome.FatalFailure(
                 RemoteResult.Error(
                     kind = RemoteErrorKind.NETWORK_ERROR,
                     messagePtBr = "Erro de conexão ao consultar a IA. Verifique sua internet e tente novamente.",
@@ -722,6 +980,18 @@ class GeminiAiNutritionService(
             )
         }
     }
+
+    private fun parseRetryAfterMs(headerValue: String?): Long? {
+        val raw = headerValue?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        val seconds = raw.toDoubleOrNull() ?: return null
+        if (!seconds.isFinite() || seconds <= 0.0) return null
+        return (seconds * 1000.0).toLong().coerceIn(MIN_RETRY_AFTER_MS, MAX_RETRY_AFTER_MS)
+    }
+
+    private fun isDailyOrZeroQuota(responseBody: String): Boolean =
+        responseBody.contains("limit: 0", ignoreCase = true) ||
+            responseBody.contains("PerDay", ignoreCase = true) ||
+            responseBody.contains("daily", ignoreCase = true)
 
     private fun extractSanitizedErrorDetail(rawBody: String): String? {
         val rawMessage = runCatching {
@@ -786,11 +1056,39 @@ class GeminiAiNutritionService(
 
     private fun formatDecimal(value: Double): String = String.format(Locale.US, "%.1f", value)
 
+    private enum class RetryReason {
+        RATE_LIMITED,
+        OVERLOADED,
+        TIMEOUT,
+        UNSUPPORTED_MODALITY,
+        NOT_FOUND,
+    }
+
+    private enum class UnsupportedConfigOption {
+        THINKING_CONFIG,
+        JSON_MIME,
+    }
+
+    private data class RetryableFailureRecord(
+        val model: String,
+        val reason: RetryReason,
+        val httpCode: Int,
+        val error: RemoteResult.Error,
+    )
+
     private sealed interface HttpPostOutcome {
         data class Success(val body: String) : HttpPostOutcome
-        data class ModelNotFound(val error: RemoteResult.Error) : HttpPostOutcome
-        data class UnsupportedThinkingConfig(val error: RemoteResult.Error) : HttpPostOutcome
-        data class Failure(val error: RemoteResult.Error) : HttpPostOutcome
+        data class RetryableModelError(
+            val reason: RetryReason,
+            val httpCode: Int,
+            val cooldownMs: Long,
+            val error: RemoteResult.Error,
+        ) : HttpPostOutcome
+        data class UnsupportedOption(
+            val option: UnsupportedConfigOption,
+            val error: RemoteResult.Error,
+        ) : HttpPostOutcome
+        data class FatalFailure(val error: RemoteResult.Error) : HttpPostOutcome
     }
 
     @Serializable
@@ -825,7 +1123,7 @@ class GeminiAiNutritionService(
 
     @Serializable
     private data class GeminiGenerationConfig(
-        val responseMimeType: String,
+        val responseMimeType: String? = null,
         val thinkingConfig: GeminiThinkingConfig? = null,
     )
 
@@ -873,13 +1171,36 @@ class GeminiAiNutritionService(
     companion object {
         const val DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com/"
         const val MAX_IMAGE_BYTES = 3_000_000
-        val DEFAULT_MODELS = listOf("gemini-4-hydrogen", "gemini-3.5-flash-lite")
-        private const val MAX_DYNAMIC_FALLBACK_ATTEMPTS = 2
+        val DEFAULT_MODELS = listOf(
+            "gemini-4-hydrogen",
+            "gemini-3.5-flash-lite",
+            "gemini-4-argon",
+            "gemini-3.1-flash-lite",
+        )
+        private const val MAX_DYNAMIC_FALLBACK_ATTEMPTS = 4
+        private const val MAX_TOTAL_MODEL_ATTEMPTS = 6
+        private const val MAX_TIMEOUT_ATTEMPTS = 2
+        private const val COOLDOWN_OVERLOADED_MS = 60_000L
+        private const val COOLDOWN_SERVER_ERROR_MS = 45_000L
+        private const val COOLDOWN_RATE_LIMIT_MS = 90_000L
+        private const val COOLDOWN_DAILY_QUOTA_MS = 10 * 60_000L
+        private const val COOLDOWN_NOT_FOUND_MS = 30 * 60_000L
+        private const val MIN_RETRY_AFTER_MS = 10_000L
+        private const val MAX_RETRY_AFTER_MS = 5 * 60_000L
+        private const val DISCOVERY_CACHE_TTL_MS = 15 * 60_000L
         private const val MAX_ERROR_DETAIL_CHARS = 140
         private val EXCLUDED_MODEL_TOKENS = listOf(
             "embedding", "imagen", "veo", "lyria", "tts", "image", "live",
             "transcribe", "decision", "genie", "aqa", "robotics",
             "computer-use", "deep-research", "tuning", "bison", "gecko", "learnlm",
+            "nano-banana", "omni", "gemini-1.", "gemini-2.0", "gemini-2.5",
+        )
+        private val UNSUPPORTED_MODALITY_HINTS = listOf(
+            "does not support image",
+            "image input",
+            "multimodal",
+            "inlineData",
+            "modality",
         )
         private val API_KEY_SECRET_REGEX = Regex("AIza[0-9A-Za-z_\\-]{8,}")
         private val WHITESPACE_REGEX = Regex("\\s+")
@@ -906,11 +1227,11 @@ class GeminiAiNutritionService(
             return text.trim()
         }
 
-        /** Cria o cliente OkHttp padrão com timeouts adequados para geração de texto e visão pela IA. */
+        /** Cria o cliente OkHttp padrão com timeouts adequados e failover rápido entre modelos. */
         fun defaultClient(): OkHttpClient = OkHttpClient.Builder()
-            .connectTimeout(15, TimeUnit.SECONDS)
-            .readTimeout(60, TimeUnit.SECONDS)
-            .writeTimeout(30, TimeUnit.SECONDS)
+            .connectTimeout(12, TimeUnit.SECONDS)
+            .readTimeout(35, TimeUnit.SECONDS)
+            .writeTimeout(25, TimeUnit.SECONDS)
             .build()
 
         /** Instância padrão de Json tolerante a campos extras retornados pela API. */

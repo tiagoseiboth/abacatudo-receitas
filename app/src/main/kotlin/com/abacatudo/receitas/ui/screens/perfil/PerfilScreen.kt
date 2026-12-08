@@ -418,7 +418,7 @@ fun PerfilScreen(
             icon = Icons.Outlined.AutoAwesome,
         ) {
             Text(
-                text = "Opcional: informe sua chave da API do Google Gemini para buscar receitas, fotos de pratos, rótulos e sugestões com seu saldo.",
+                text = "Opcional: informe sua chave da API do Google Gemini para buscar receitas, fotos de pratos, rótulos e sugestões com seu saldo. O app alterna automaticamente entre modelos Gemini para evitar falhas por alta demanda.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

@@ -128,6 +128,10 @@ data class AiMealSuggestion(
 
 /** Contrato para os recursos online opcionais de nutrição, visão e receitas com IA. */
 interface AiNutritionService {
+    /** Último modelo Gemini que respondeu com sucesso nesta sessão, se disponível. */
+    val lastUsedModel: String?
+        get() = null
+
     suspend fun testConnection(apiKey: String): RemoteResult<Unit>
 
     suspend fun searchRecipes(query: String): RemoteResult<List<AiRecipeCandidate>>

@@ -37,11 +37,19 @@ class GeminiAiNutritionServiceTest {
         apiKey: String = "test-api-key",
         isOnline: Boolean = true,
         client: OkHttpClient = OkHttpClient(),
+        modelCandidates: List<String> = GeminiAiNutritionService.DEFAULT_MODELS,
+        enableDynamicModelDiscovery: Boolean = true,
+        enableRoundRobinRotation: Boolean = true,
+        clockMs: () -> Long = { 1_000_000L },
     ): GeminiAiNutritionService = GeminiAiNutritionService(
         baseUrl = mockWebServer.url("/").toString(),
         apiKeyProvider = { apiKey },
         isOnline = { isOnline },
         okHttpClient = client,
+        modelCandidates = modelCandidates,
+        enableDynamicModelDiscovery = enableDynamicModelDiscovery,
+        enableRoundRobinRotation = enableRoundRobinRotation,
+        clockMs = clockMs,
     )
 
     private fun geminiEnvelope(innerText: String): String {
@@ -221,17 +229,21 @@ class GeminiAiNutritionServiceTest {
     }
 
     @Test
-    fun `model 404 falls back to secondary candidate and caches preferredModel`() = runTest {
+    fun `model 404 falls back to secondary candidate and skips cooling model on next call`() = runTest {
         mockWebServer.enqueue(MockResponse().setResponseCode(404).setBody("""{"error":{"message":"Not found"}}"""))
         mockWebServer.enqueue(MockResponse().setResponseCode(200).setBody(geminiEnvelope("""{"status":"ok"}""")))
         mockWebServer.enqueue(MockResponse().setResponseCode(200).setBody(geminiEnvelope("""{"status":"ok"}""")))
 
-        val service = createService()
+        val service = createService(
+            modelCandidates = listOf("gemini-4-hydrogen", "gemini-3.5-flash-lite"),
+            enableDynamicModelDiscovery = false,
+        )
         val first = service.testConnection("AIzaTestKey123")
         val second = service.testConnection("AIzaTestKey123")
 
         assertTrue(first is RemoteResult.Success)
         assertTrue(second is RemoteResult.Success)
+        assertEquals("gemini-3.5-flash-lite", service.lastUsedModel)
         assertEquals(3, mockWebServer.requestCount)
         assertEquals("/v1beta/models/gemini-4-hydrogen:generateContent", mockWebServer.takeRequest().path)
         assertEquals("/v1beta/models/gemini-3.5-flash-lite:generateContent", mockWebServer.takeRequest().path)
@@ -240,8 +252,9 @@ class GeminiAiNutritionServiceTest {
 
     @Test
     fun `dynamic model discovery ignores non-text models and selects active generateContent model`() = runTest {
-        mockWebServer.enqueue(MockResponse().setResponseCode(404).setBody("""{"error":{"message":"Not found"}}"""))
-        mockWebServer.enqueue(MockResponse().setResponseCode(404).setBody("""{"error":{"message":"Not found"}}"""))
+        repeat(GeminiAiNutritionService.DEFAULT_MODELS.size) {
+            mockWebServer.enqueue(MockResponse().setResponseCode(404).setBody("""{"error":{"message":"Not found"}}"""))
+        }
         mockWebServer.enqueue(
             MockResponse().setResponseCode(200).setBody(
                 """
@@ -250,6 +263,8 @@ class GeminiAiNutritionServiceTest {
                     {"name":"models/embedding-001","supportedGenerationMethods":["embedContent"]},
                     {"name":"models/gemini-3.8-flash-tts","supportedGenerationMethods":["generateContent"]},
                     {"name":"models/gemini-nano-banana-2.1","supportedGenerationMethods":["generateContent"]},
+                    {"name":"models/gemini-omni-1.2-flash","supportedGenerationMethods":["generateContent"]},
+                    {"name":"models/gemini-2.5-flash","supportedGenerationMethods":["generateContent"]},
                     {"name":"models/gemini-3.8-flash","supportedGenerationMethods":["generateContent"]}
                   ]
                 }
@@ -258,12 +273,15 @@ class GeminiAiNutritionServiceTest {
         )
         mockWebServer.enqueue(MockResponse().setResponseCode(200).setBody(geminiEnvelope("""{"status":"ok"}""")))
 
-        val result = createService().testConnection("AIzaTestKey123")
+        val service = createService()
+        val result = service.testConnection("AIzaTestKey123")
 
         assertTrue(result is RemoteResult.Success)
-        assertEquals(4, mockWebServer.requestCount)
-        assertEquals("/v1beta/models/gemini-4-hydrogen:generateContent", mockWebServer.takeRequest().path)
-        assertEquals("/v1beta/models/gemini-3.5-flash-lite:generateContent", mockWebServer.takeRequest().path)
+        assertEquals("gemini-3.8-flash", service.lastUsedModel)
+        assertEquals(GeminiAiNutritionService.DEFAULT_MODELS.size + 2, mockWebServer.requestCount)
+        GeminiAiNutritionService.DEFAULT_MODELS.forEach { expectedModel ->
+            assertEquals("/v1beta/models/$expectedModel:generateContent", mockWebServer.takeRequest().path)
+        }
         assertEquals("/v1beta/models", mockWebServer.takeRequest().path)
         assertEquals("/v1beta/models/gemini-3.8-flash:generateContent", mockWebServer.takeRequest().path)
     }
@@ -311,11 +329,16 @@ class GeminiAiNutritionServiceTest {
     }
 
     @Test
-    fun `HTTP 401 403 and 429 do not trigger model fallback`() = runTest {
+    fun `HTTP 401 and 403 do not trigger model fallback`() = runTest {
         mockWebServer.enqueue(MockResponse().setResponseCode(401).setBody("""{"error":{"message":"Unauthorized"}}"""))
         val res401 = createService().searchRecipes("salada")
         assertEquals(RemoteErrorKind.INVALID_API_KEY, (res401 as RemoteResult.Error).kind)
         assertEquals(1, mockWebServer.requestCount)
+
+        mockWebServer.enqueue(MockResponse().setResponseCode(403).setBody("""{"error":{"message":"Forbidden"}}"""))
+        val res403 = createService().searchRecipes("salada")
+        assertEquals(RemoteErrorKind.INVALID_API_KEY, (res403 as RemoteResult.Error).kind)
+        assertEquals(2, mockWebServer.requestCount)
     }
 
     @Test
@@ -357,29 +380,39 @@ class GeminiAiNutritionServiceTest {
     }
 
     @Test
-    fun `HTTP 429 returns RATE_LIMITED`() = runTest {
-        mockWebServer.enqueue(MockResponse().setResponseCode(429).setBody("""{"error":{"message":"Rate limit"}}"""))
+    fun `HTTP 429 across all models returns RATE_LIMITED`() = runTest {
+        mockWebServer.enqueue(MockResponse().setResponseCode(429).setBody("""{"error":{"message":"Rate limit 1"}}"""))
+        mockWebServer.enqueue(MockResponse().setResponseCode(429).setBody("""{"error":{"message":"Rate limit 2"}}"""))
 
-        val result = createService().searchRecipes("salada")
+        val result = createService(
+            modelCandidates = listOf("gemini-4-hydrogen", "gemini-3.5-flash-lite"),
+            enableDynamicModelDiscovery = false,
+        ).searchRecipes("salada")
 
         assertTrue(result is RemoteResult.Error)
         val error = result as RemoteResult.Error
         assertEquals(RemoteErrorKind.RATE_LIMITED, error.kind)
-        assertTrue(error.messagePtBr.isNotBlank())
+        assertEquals(2, mockWebServer.requestCount)
+        assertTrue(error.messagePtBr.contains("2"))
     }
 
     @Test
-    fun `socket timeout returns TIMEOUT`() = runTest {
+    fun `socket timeout fails over once and caps total timeout attempts at 2`() = runTest {
+        mockWebServer.enqueue(MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE))
         mockWebServer.enqueue(MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE))
         val shortTimeoutClient = OkHttpClient.Builder()
             .connectTimeout(300, TimeUnit.MILLISECONDS)
             .readTimeout(300, TimeUnit.MILLISECONDS)
             .build()
 
-        val result = createService(client = shortTimeoutClient).searchRecipes("panqueca")
+        val result = createService(
+            client = shortTimeoutClient,
+            enableDynamicModelDiscovery = false,
+        ).searchRecipes("panqueca")
 
         assertTrue(result is RemoteResult.Error)
         assertEquals(RemoteErrorKind.TIMEOUT, (result as RemoteResult.Error).kind)
+        assertEquals(2, mockWebServer.requestCount)
     }
 
     @Test
@@ -521,5 +554,249 @@ class GeminiAiNutritionServiceTest {
         val fridgeRes = createService().suggestRecipesFromFridge("2 ovos e abobrinha", imageBytes = byteArrayOf(1, 2))
         assertTrue(fridgeRes is RemoteResult.Success)
         assertEquals("Omelete de Abobrinha", (fridgeRes as RemoteResult.Success).data[0].title)
+    }
+
+    @Test
+    fun `round-robin rotation alternates between healthy models on consecutive requests and updates lastUsedModel`() = runTest {
+        repeat(5) {
+            mockWebServer.enqueue(MockResponse().setResponseCode(200).setBody(geminiEnvelope("""{"status":"ok"}""")))
+        }
+        val service = createService()
+
+        val usedModels = mutableListOf<String?>()
+        repeat(5) {
+            val res = service.testConnection("AIzaTestKey123")
+            assertTrue(res is RemoteResult.Success)
+            usedModels.add(service.lastUsedModel)
+        }
+
+        assertEquals(
+            listOf(
+                "gemini-4-hydrogen",
+                "gemini-3.5-flash-lite",
+                "gemini-4-argon",
+                "gemini-3.1-flash-lite",
+                "gemini-4-hydrogen",
+            ),
+            usedModels,
+        )
+        assertEquals("/v1beta/models/gemini-4-hydrogen:generateContent", mockWebServer.takeRequest().path)
+        assertEquals("/v1beta/models/gemini-3.5-flash-lite:generateContent", mockWebServer.takeRequest().path)
+        assertEquals("/v1beta/models/gemini-4-argon:generateContent", mockWebServer.takeRequest().path)
+        assertEquals("/v1beta/models/gemini-3.1-flash-lite:generateContent", mockWebServer.takeRequest().path)
+        assertEquals("/v1beta/models/gemini-4-hydrogen:generateContent", mockWebServer.takeRequest().path)
+    }
+
+    @Test
+    fun `HTTP 503 high demand switches immediately to next model and cools down overloaded model until cooldown expires`() = runTest {
+        var nowMs = 1_000_000L
+        mockWebServer.enqueue(MockResponse().setResponseCode(503).setBody("""{"error":{"message":"Model overloaded"}}"""))
+        mockWebServer.enqueue(MockResponse().setResponseCode(200).setBody(geminiEnvelope("""{"status":"ok"}""")))
+        mockWebServer.enqueue(MockResponse().setResponseCode(200).setBody(geminiEnvelope("""{"status":"ok"}""")))
+        mockWebServer.enqueue(MockResponse().setResponseCode(200).setBody(geminiEnvelope("""{"status":"ok"}""")))
+
+        val service = createService(
+            modelCandidates = listOf("gemini-4-hydrogen", "gemini-3.5-flash-lite"),
+            enableDynamicModelDiscovery = false,
+            clockMs = { nowMs },
+        )
+
+        val first = service.testConnection("AIzaTestKey123")
+        assertTrue(first is RemoteResult.Success)
+        assertEquals("gemini-3.5-flash-lite", service.lastUsedModel)
+
+        nowMs += 10_000L
+        val second = service.testConnection("AIzaTestKey123")
+        assertTrue(second is RemoteResult.Success)
+        assertEquals("gemini-3.5-flash-lite", service.lastUsedModel)
+
+        nowMs += 60_000L
+        val third = service.testConnection("AIzaTestKey123")
+        assertTrue(third is RemoteResult.Success)
+        assertEquals("gemini-4-hydrogen", service.lastUsedModel)
+
+        assertEquals(4, mockWebServer.requestCount)
+        assertEquals("/v1beta/models/gemini-4-hydrogen:generateContent", mockWebServer.takeRequest().path)
+        assertEquals("/v1beta/models/gemini-3.5-flash-lite:generateContent", mockWebServer.takeRequest().path)
+        assertEquals("/v1beta/models/gemini-3.5-flash-lite:generateContent", mockWebServer.takeRequest().path)
+        assertEquals("/v1beta/models/gemini-4-hydrogen:generateContent", mockWebServer.takeRequest().path)
+    }
+
+    @Test
+    fun `HTTP 429 on primary model falls back to next healthy model and respects Retry-After header`() = runTest {
+        var nowMs = 5_000_000L
+        mockWebServer.enqueue(
+            MockResponse()
+                .setResponseCode(429)
+                .addHeader("Retry-After", "120")
+                .setBody("""{"error":{"message":"Quota exceeded"}}"""),
+        )
+        mockWebServer.enqueue(MockResponse().setResponseCode(200).setBody(geminiEnvelope("""{"status":"ok"}""")))
+        mockWebServer.enqueue(MockResponse().setResponseCode(200).setBody(geminiEnvelope("""{"status":"ok"}""")))
+        mockWebServer.enqueue(MockResponse().setResponseCode(200).setBody(geminiEnvelope("""{"status":"ok"}""")))
+
+        val service = createService(
+            modelCandidates = listOf("gemini-4-hydrogen", "gemini-3.5-flash-lite"),
+            enableDynamicModelDiscovery = false,
+            clockMs = { nowMs },
+        )
+
+        val first = service.testConnection("AIzaTestKey123")
+        assertTrue(first is RemoteResult.Success)
+        assertEquals("gemini-3.5-flash-lite", service.lastUsedModel)
+
+        nowMs += 100_000L
+        val second = service.testConnection("AIzaTestKey123")
+        assertTrue(second is RemoteResult.Success)
+        assertEquals("gemini-3.5-flash-lite", service.lastUsedModel)
+
+        nowMs += 25_000L
+        val third = service.testConnection("AIzaTestKey123")
+        assertTrue(third is RemoteResult.Success)
+        assertEquals("gemini-4-hydrogen", service.lastUsedModel)
+
+        assertEquals(4, mockWebServer.requestCount)
+    }
+
+    @Test
+    fun `dynamic discovery runs on HTTP 503 across all static models and caches discovered list`() = runTest {
+        var nowMs = 10_000_000L
+        mockWebServer.enqueue(MockResponse().setResponseCode(503).setBody("""{"error":{"message":"Overloaded 1"}}"""))
+        mockWebServer.enqueue(MockResponse().setResponseCode(503).setBody("""{"error":{"message":"Overloaded 2"}}"""))
+        mockWebServer.enqueue(
+            MockResponse().setResponseCode(200).setBody(
+                """
+                {
+                  "models": [
+                    {"name":"models/gemini-3.8-flash","supportedGenerationMethods":["generateContent"]},
+                    {"name":"models/gemini-3.6-flash","supportedGenerationMethods":["generateContent"]}
+                  ]
+                }
+                """.trimIndent(),
+            ),
+        )
+        mockWebServer.enqueue(MockResponse().setResponseCode(200).setBody(geminiEnvelope("""{"status":"ok"}""")))
+
+        mockWebServer.enqueue(MockResponse().setResponseCode(503).setBody("""{"error":{"message":"Overloaded 3.8"}}"""))
+        mockWebServer.enqueue(MockResponse().setResponseCode(200).setBody(geminiEnvelope("""{"status":"ok"}""")))
+
+        val service = createService(
+            modelCandidates = listOf("gemini-4-hydrogen", "gemini-3.5-flash-lite"),
+            enableDynamicModelDiscovery = true,
+            clockMs = { nowMs },
+        )
+
+        val first = service.testConnection("AIzaTestKey123")
+        assertTrue(first is RemoteResult.Success)
+        assertEquals("gemini-3.8-flash", service.lastUsedModel)
+
+        nowMs += 10_000L
+        val second = service.testConnection("AIzaTestKey123")
+        assertTrue(second is RemoteResult.Success)
+        assertEquals("gemini-3.6-flash", service.lastUsedModel)
+
+        assertEquals(6, mockWebServer.requestCount)
+        assertEquals("/v1beta/models/gemini-4-hydrogen:generateContent", mockWebServer.takeRequest().path)
+        assertEquals("/v1beta/models/gemini-3.5-flash-lite:generateContent", mockWebServer.takeRequest().path)
+        assertEquals("/v1beta/models", mockWebServer.takeRequest().path)
+        assertEquals("/v1beta/models/gemini-3.8-flash:generateContent", mockWebServer.takeRequest().path)
+        assertEquals("/v1beta/models/gemini-3.8-flash:generateContent", mockWebServer.takeRequest().path)
+        assertEquals("/v1beta/models/gemini-3.6-flash:generateContent", mockWebServer.takeRequest().path)
+    }
+
+    @Test
+    fun `HTTP 503 takes error precedence over HTTP 404 when all models fail`() = runTest {
+        mockWebServer.enqueue(MockResponse().setResponseCode(404).setBody("""{"error":{"message":"Not found"}}"""))
+        mockWebServer.enqueue(MockResponse().setResponseCode(503).setBody("""{"error":{"message":"Busy"}}"""))
+
+        val result = createService(
+            modelCandidates = listOf("gemini-4-hydrogen", "gemini-3.5-flash-lite"),
+            enableDynamicModelDiscovery = false,
+        ).testConnection("AIzaTestKey123")
+
+        assertTrue(result is RemoteResult.Error)
+        val error = result as RemoteResult.Error
+        assertEquals(RemoteErrorKind.NETWORK_ERROR, error.kind)
+        assertTrue(error.messagePtBr.contains("alta demanda", ignoreCase = true))
+        assertTrue(error.messagePtBr.contains("503"))
+    }
+
+    @Test
+    fun `HTTP 400 mentioning JSON mode retries same model without responseMimeType`() = runTest {
+        mockWebServer.enqueue(
+            MockResponse().setResponseCode(400).setBody(
+                """{"error":{"message":"JSON mode is not enabled for this model"}}""",
+            ),
+        )
+        mockWebServer.enqueue(MockResponse().setResponseCode(200).setBody(geminiEnvelope("""{"status":"ok"}""")))
+
+        val result = createService(
+            modelCandidates = listOf("gemma-4-31b-it"),
+            enableDynamicModelDiscovery = false,
+        ).testConnection("AIzaTestKey123")
+
+        assertTrue(result is RemoteResult.Success)
+        assertEquals(2, mockWebServer.requestCount)
+        val firstReq = mockWebServer.takeRequest()
+        val secondReq = mockWebServer.takeRequest()
+        assertEquals(firstReq.path, secondReq.path)
+        assertTrue(firstReq.body.readUtf8().contains("responseMimeType"))
+        assertFalse(secondReq.body.readUtf8().contains("responseMimeType"))
+    }
+
+    @Test
+    fun `all models in cooldown still probes earliest-expiring model on explicit retry`() = runTest {
+        var nowMs = 20_000_000L
+        mockWebServer.enqueue(MockResponse().setResponseCode(500).setBody("""{"error":{"message":"Server err"}}"""))
+        mockWebServer.enqueue(
+            MockResponse()
+                .setResponseCode(503)
+                .addHeader("Retry-After", "120")
+                .setBody("""{"error":{"message":"Overloaded"}}"""),
+        )
+        mockWebServer.enqueue(MockResponse().setResponseCode(200).setBody(geminiEnvelope("""{"status":"ok"}""")))
+
+        val service = createService(
+            modelCandidates = listOf("gemini-4-hydrogen", "gemini-3.5-flash-lite"),
+            enableDynamicModelDiscovery = false,
+            clockMs = { nowMs },
+        )
+
+        val first = service.testConnection("AIzaTestKey123")
+        assertTrue(first is RemoteResult.Error)
+
+        nowMs += 5_000L
+        val second = service.testConnection("AIzaTestKey123")
+        assertTrue(second is RemoteResult.Success)
+        assertEquals("gemini-4-hydrogen", service.lastUsedModel)
+        assertEquals(3, mockWebServer.requestCount)
+        assertEquals("/v1beta/models/gemini-4-hydrogen:generateContent", mockWebServer.takeRequest().path)
+        assertEquals("/v1beta/models/gemini-3.5-flash-lite:generateContent", mockWebServer.takeRequest().path)
+        assertEquals("/v1beta/models/gemini-4-hydrogen:generateContent", mockWebServer.takeRequest().path)
+    }
+
+    @Test
+    fun `switching API key resets model cooldowns and rotation index`() = runTest {
+        mockWebServer.enqueue(MockResponse().setResponseCode(503).setBody("""{"error":{"message":"Overloaded"}}"""))
+        mockWebServer.enqueue(MockResponse().setResponseCode(200).setBody(geminiEnvelope("""{"status":"ok"}""")))
+        mockWebServer.enqueue(MockResponse().setResponseCode(200).setBody(geminiEnvelope("""{"status":"ok"}""")))
+
+        val service = createService(
+            modelCandidates = listOf("gemini-4-hydrogen", "gemini-3.5-flash-lite"),
+            enableDynamicModelDiscovery = false,
+        )
+
+        val first = service.testConnection("AIzaFirstKey111")
+        assertTrue(first is RemoteResult.Success)
+        assertEquals("gemini-3.5-flash-lite", service.lastUsedModel)
+
+        val second = service.testConnection("AIzaSecondKey222")
+        assertTrue(second is RemoteResult.Success)
+        assertEquals("gemini-4-hydrogen", service.lastUsedModel)
+
+        assertEquals(3, mockWebServer.requestCount)
+        assertEquals("/v1beta/models/gemini-4-hydrogen:generateContent", mockWebServer.takeRequest().path)
+        assertEquals("/v1beta/models/gemini-3.5-flash-lite:generateContent", mockWebServer.takeRequest().path)
+        assertEquals("/v1beta/models/gemini-4-hydrogen:generateContent", mockWebServer.takeRequest().path)
     }
 }

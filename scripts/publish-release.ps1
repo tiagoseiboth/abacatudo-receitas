@@ -217,11 +217,11 @@ try {
     $gradlewPath = Join-Path $repoRoot "gradlew.bat"
     if (-not $SkipTests) {
         Write-Host "Executando testDebugUnitTest..."
-        [void](Invoke-External -FilePath $gradlewPath -Arguments @("testDebugUnitTest"))
+        [void](Invoke-External -FilePath $gradlewPath -Arguments @("testDebugUnitTest", "--no-daemon"))
     }
 
     Write-Host "Executando assembleRelease..."
-    [void](Invoke-External -FilePath $gradlewPath -Arguments @("assembleRelease"))
+    [void](Invoke-External -FilePath $gradlewPath -Arguments @("assembleRelease", "--no-daemon"))
 
     $rawApkPath = Join-Path $repoRoot "app\build\outputs\apk\release\app-release.apk"
     if (-not (Test-Path $rawApkPath)) {

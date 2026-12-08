@@ -450,7 +450,13 @@ class PerfilViewModel(
                 )
             }
             val resultState = when (val result = aiNutritionService.testConnection(keyToTest)) {
-                is RemoteResult.Success -> ConnectionTestState.Success("Conexão com o Gemini funcionando!")
+                is RemoteResult.Success -> {
+                    val modelSuffix = aiNutritionService.lastUsedModel
+                        ?.takeIf { it.isNotBlank() }
+                        ?.let { " ($it)" }
+                        .orEmpty()
+                    ConnectionTestState.Success("Conexão com o Gemini funcionando!$modelSuffix")
+                }
                 is RemoteResult.Error -> ConnectionTestState.Error(result.messagePtBr)
             }
             _uiState.update { it.copy(connectionTestState = resultState) }
