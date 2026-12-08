@@ -19,6 +19,19 @@ val defaultGeminiApiKey = localProperties
   .replace("\\", "\\\\")
   .replace("\"", "\\\"")
 
+val supabaseUrl = localProperties
+  .getProperty("SUPABASE_URL", "")
+  .trim()
+  .replace("\\", "\\\\")
+  .replace("\"", "\\\"")
+
+val supabaseAnonKey = (
+  localProperties.getProperty("SUPABASE_ANON_KEY", "").trim()
+    .ifEmpty { localProperties.getProperty("SUPABASE_PUBLISHABLE_KEY", "").trim() }
+  )
+  .replace("\\", "\\\\")
+  .replace("\"", "\\\"")
+
 val releaseStoreFilePath = localProperties.getProperty("RELEASE_STORE_FILE", "").trim()
 val releaseStorePassword = localProperties.getProperty("RELEASE_STORE_PASSWORD", "")
 val releaseKeyAlias = localProperties.getProperty("RELEASE_KEY_ALIAS", "")
@@ -38,11 +51,13 @@ android {
     applicationId = "com.abacatudo.receitas"
     minSdk = 26
     targetSdk = 37
-    versionCode = 7
-    versionName = "2.1.1"
+    versionCode = 8
+    versionName = "2.2.0"
     buildConfigField("String", "DEFAULT_GEMINI_API_KEY", "\"$defaultGeminiApiKey\"")
     buildConfigField("String", "GITHUB_REPO_OWNER", "\"tiagoseiboth\"")
     buildConfigField("String", "GITHUB_REPO_NAME", "\"abacatudo-receitas\"")
+    buildConfigField("String", "SUPABASE_URL", "\"$supabaseUrl\"")
+    buildConfigField("String", "SUPABASE_ANON_KEY", "\"$supabaseAnonKey\"")
   }
 
   signingConfigs {

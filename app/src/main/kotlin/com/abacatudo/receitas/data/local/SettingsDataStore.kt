@@ -12,12 +12,35 @@ import com.abacatudo.receitas.core.security.AndroidKeyStoreApiKeyCipher
 import com.abacatudo.receitas.core.security.ApiKeyCipher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 
 /** Preferência de tema visual do aplicativo. */
 enum class ThemePreference {
     SYSTEM,
     LIGHT,
     DARK,
+}
+
+/** Sessão autenticada do Supabase persistida localmente com cifragem Android Keystore. */
+@Serializable
+data class StoredSupabaseSession(
+    val accessToken: String,
+    val refreshToken: String,
+    val expiresAtEpochSec: Long,
+    val userId: String,
+    val email: String,
+)
+
+/** Configuração ativa de conexão com o projeto Supabase (BuildConfig ou override local cifrado). */
+data class SupabaseRuntimeConfig(
+    val url: String,
+    val anonKey: String,
+    val isFromBuildConfig: Boolean,
+) {
+    val isConfigured: Boolean
+        get() = url.isNotBlank() && anonKey.isNotBlank()
 }
 
 private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(
@@ -61,6 +84,36 @@ class SettingsDataStore(
         preferences[CATALOG_VERSION] ?: DEFAULT_CATALOG_VERSION
     }
 
+    val supabaseSessionFlow: Flow<StoredSupabaseSession?> = dataStore.data.map { preferences ->
+        val encrypted = preferences[SUPABASE_SESSION_ENC] ?: return@map null
+        val decrypted = runCatching { apiKeyCipher.decrypt(encrypted) }.getOrNull() ?: return@map null
+        if (decrypted.isBlank()) return@map null
+        runCatching { sessionJson.decodeFromString<StoredSupabaseSession>(decrypted) }.getOrNull()
+    }
+
+    val supabaseConfigFlow: Flow<SupabaseRuntimeConfig> = dataStore.data.map { preferences ->
+        val overrideUrl = preferences[SUPABASE_URL_OVERRIDE]?.trim().orEmpty()
+        val encryptedKey = preferences[SUPABASE_ANON_KEY_ENC]
+        val overrideKey = if (!encryptedKey.isNullOrBlank()) {
+            runCatching { apiKeyCipher.decrypt(encryptedKey) }.getOrNull()?.trim().orEmpty()
+        } else {
+            ""
+        }
+        if (overrideUrl.isNotBlank() && overrideKey.isNotBlank()) {
+            SupabaseRuntimeConfig(
+                url = overrideUrl.trimEnd('/'),
+                anonKey = overrideKey,
+                isFromBuildConfig = false,
+            )
+        } else {
+            SupabaseRuntimeConfig(
+                url = BuildConfig.SUPABASE_URL.trim().trimEnd('/'),
+                anonKey = BuildConfig.SUPABASE_ANON_KEY.trim(),
+                isFromBuildConfig = true,
+            )
+        }
+    }
+
     suspend fun migrateLegacyApiKeyIfNeeded() {
         dataStore.edit { preferences ->
             val legacy = preferences[LEGACY_GEMINI_API_KEY]
@@ -101,11 +154,49 @@ class SettingsDataStore(
         }
     }
 
+    suspend fun saveSupabaseSession(session: StoredSupabaseSession) {
+        val rawJson = sessionJson.encodeToString(session)
+        dataStore.edit { preferences ->
+            preferences[SUPABASE_SESSION_ENC] = apiKeyCipher.encrypt(rawJson)
+        }
+    }
+
+    suspend fun clearSupabaseSession() {
+        dataStore.edit { preferences ->
+            preferences.remove(SUPABASE_SESSION_ENC)
+        }
+    }
+
+    suspend fun saveSupabaseConfigOverride(url: String, anonKey: String) {
+        val cleanUrl = url.trim().trimEnd('/')
+        val cleanKey = anonKey.trim()
+        dataStore.edit { preferences ->
+            if (cleanUrl.isBlank() || cleanKey.isBlank()) {
+                preferences.remove(SUPABASE_URL_OVERRIDE)
+                preferences.remove(SUPABASE_ANON_KEY_ENC)
+            } else {
+                preferences[SUPABASE_URL_OVERRIDE] = cleanUrl
+                preferences[SUPABASE_ANON_KEY_ENC] = apiKeyCipher.encrypt(cleanKey)
+            }
+        }
+    }
+
+    suspend fun clearSupabaseConfigOverride() {
+        dataStore.edit { preferences ->
+            preferences.remove(SUPABASE_URL_OVERRIDE)
+            preferences.remove(SUPABASE_ANON_KEY_ENC)
+        }
+    }
+
     private companion object {
         const val DEFAULT_CATALOG_VERSION = 1
         val GEMINI_API_KEY_ENC = stringPreferencesKey("gemini_api_key_enc")
         val LEGACY_GEMINI_API_KEY = stringPreferencesKey("gemini_api_key")
         val THEME_PREFERENCE = stringPreferencesKey("theme_preference")
         val CATALOG_VERSION = intPreferencesKey("catalog_version")
+        val SUPABASE_SESSION_ENC = stringPreferencesKey("supabase_session_enc")
+        val SUPABASE_URL_OVERRIDE = stringPreferencesKey("supabase_url_override")
+        val SUPABASE_ANON_KEY_ENC = stringPreferencesKey("supabase_anon_key_enc")
+        val sessionJson = Json { ignoreUnknownKeys = true }
     }
 }

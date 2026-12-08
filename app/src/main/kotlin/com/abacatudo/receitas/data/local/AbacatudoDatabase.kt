@@ -11,16 +11,28 @@ import com.abacatudo.receitas.data.local.dao.GoalHistoryDao
 import com.abacatudo.receitas.data.local.dao.MealLogDao
 import com.abacatudo.receitas.data.local.dao.MealTemplateDao
 import com.abacatudo.receitas.data.local.dao.RecipeDao
+import com.abacatudo.receitas.data.local.dao.SocialDao
 import com.abacatudo.receitas.data.local.dao.UserProfileDao
 import com.abacatudo.receitas.data.local.dao.WaterLogDao
+import com.abacatudo.receitas.data.local.entity.BlockedUserCacheEntity
 import com.abacatudo.receitas.data.local.entity.BodyMetricEntity
 import com.abacatudo.receitas.data.local.entity.FoodItemEntity
+import com.abacatudo.receitas.data.local.entity.FriendshipCacheEntity
+import com.abacatudo.receitas.data.local.entity.FriendshipRequestCacheEntity
 import com.abacatudo.receitas.data.local.entity.GoalHistoryEntity
+import com.abacatudo.receitas.data.local.entity.GroupCacheEntity
+import com.abacatudo.receitas.data.local.entity.GroupInviteCacheEntity
+import com.abacatudo.receitas.data.local.entity.GroupMemberCacheEntity
 import com.abacatudo.receitas.data.local.entity.MealLogEntryEntity
 import com.abacatudo.receitas.data.local.entity.MealTemplateEntity
 import com.abacatudo.receitas.data.local.entity.MealTemplateItemEntity
+import com.abacatudo.receitas.data.local.entity.PendingResultSyncEntity
 import com.abacatudo.receitas.data.local.entity.RecipeEntity
 import com.abacatudo.receitas.data.local.entity.RecipeIngredientEntity
+import com.abacatudo.receitas.data.local.entity.SharedResultCacheEntity
+import com.abacatudo.receitas.data.local.entity.SocialNotificationCacheEntity
+import com.abacatudo.receitas.data.local.entity.SocialProfileCacheEntity
+import com.abacatudo.receitas.data.local.entity.UserInviteCacheEntity
 import com.abacatudo.receitas.data.local.entity.UserProfileEntity
 import com.abacatudo.receitas.data.local.entity.WaterLogEntity
 
@@ -37,8 +49,19 @@ import com.abacatudo.receitas.data.local.entity.WaterLogEntity
         BodyMetricEntity::class,
         MealTemplateEntity::class,
         MealTemplateItemEntity::class,
+        SocialProfileCacheEntity::class,
+        FriendshipCacheEntity::class,
+        BlockedUserCacheEntity::class,
+        FriendshipRequestCacheEntity::class,
+        UserInviteCacheEntity::class,
+        GroupCacheEntity::class,
+        GroupMemberCacheEntity::class,
+        GroupInviteCacheEntity::class,
+        SharedResultCacheEntity::class,
+        SocialNotificationCacheEntity::class,
+        PendingResultSyncEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -51,6 +74,7 @@ abstract class AbacatudoDatabase : RoomDatabase() {
     abstract fun waterLogDao(): WaterLogDao
     abstract fun bodyMetricDao(): BodyMetricDao
     abstract fun mealTemplateDao(): MealTemplateDao
+    abstract fun socialDao(): SocialDao
 
     companion object {
         private const val DATABASE_NAME = "abacatudo_receitas.db"
@@ -61,7 +85,10 @@ abstract class AbacatudoDatabase : RoomDatabase() {
                 AbacatudoDatabase::class.java,
                 DATABASE_NAME,
             )
-                .addMigrations(DatabaseMigrations.MIGRATION_1_2)
+                .addMigrations(
+                    DatabaseMigrations.MIGRATION_1_2,
+                    DatabaseMigrations.MIGRATION_2_3,
+                )
                 .build()
     }
 }

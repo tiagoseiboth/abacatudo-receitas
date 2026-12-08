@@ -17,6 +17,12 @@ sealed interface Screen {
     data object Receitas : Screen
 
     @Serializable
+    data object Amigos : Screen
+
+    @Serializable
+    data class DetalheGrupo(val groupId: String) : Screen
+
+    @Serializable
     data object Historico : Screen
 
     @Serializable

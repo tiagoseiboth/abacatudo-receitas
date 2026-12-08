@@ -9,11 +9,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Today
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Today
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -31,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -44,6 +49,10 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.abacatudo.receitas.di.AppContainer
 import com.abacatudo.receitas.ui.components.AppUpdateDialogHost
+import com.abacatudo.receitas.ui.screens.amigos.AmigosScreen
+import com.abacatudo.receitas.ui.screens.amigos.AmigosViewModel
+import com.abacatudo.receitas.ui.screens.amigos.GrupoDetalheScreen
+import com.abacatudo.receitas.ui.screens.amigos.GrupoDetalheViewModel
 import com.abacatudo.receitas.ui.screens.cardapios.CardapiosScreen
 import com.abacatudo.receitas.ui.screens.cardapios.CardapiosViewModel
 import com.abacatudo.receitas.ui.screens.criar.CriarEditarReceitaScreen
@@ -115,6 +124,8 @@ fun AbacatudoNavHost(
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
     val updateState by container.appUpdateManager.uiState.collectAsStateWithLifecycle()
+    val socialUnreadBadge by container.socialRepository.observeUnreadBadgeCount()
+        .collectAsStateWithLifecycle(initialValue = 0)
 
     val tabs = remember {
         listOf(
@@ -131,6 +142,13 @@ fun AbacatudoNavHost(
                 unselectedIcon = Icons.AutoMirrored.Outlined.MenuBook,
                 route = Screen.Receitas,
                 isSelected = { it?.hasRoute<Screen.Receitas>() == true },
+            ),
+            BottomTabItem(
+                label = "Amigos",
+                selectedIcon = Icons.Filled.Groups,
+                unselectedIcon = Icons.Outlined.Groups,
+                route = Screen.Amigos,
+                isSelected = { it?.hasRoute<Screen.Amigos>() == true },
             ),
             BottomTabItem(
                 label = "Histórico",
@@ -176,15 +194,35 @@ fun AbacatudoNavHost(
                                 }
                             },
                             icon = {
-                                Icon(
-                                    imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                    contentDescription = tab.label,
-                                )
+                                if (tab.route is Screen.Amigos && socialUnreadBadge > 0) {
+                                    BadgedBox(
+                                        badge = {
+                                            Badge {
+                                                Text(
+                                                    text = if (socialUnreadBadge > 99) "99+" else socialUnreadBadge.toString(),
+                                                )
+                                            }
+                                        },
+                                    ) {
+                                        Icon(
+                                            imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                            contentDescription = tab.label,
+                                        )
+                                    }
+                                } else {
+                                    Icon(
+                                        imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                        contentDescription = tab.label,
+                                    )
+                                }
                             },
                             label = {
                                 Text(
                                     text = tab.label,
                                     style = MaterialTheme.typography.labelMedium,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             },
                             colors = NavigationBarItemDefaults.colors(
@@ -311,6 +349,49 @@ fun AbacatudoNavHost(
                     onNavigateToFridge = {
                         navController.navigate(Screen.Geladeira)
                     },
+                )
+            }
+
+            composable<Screen.Amigos> {
+                val viewModel: AmigosViewModel = viewModel(
+                    factory = viewModelFactory {
+                        initializer {
+                            AmigosViewModel(
+                                socialRepository = container.socialRepository,
+                                syncCoordinator = container.socialSyncCoordinator,
+                                realtimeClient = container.supabaseRealtimeClient,
+                            )
+                        }
+                    },
+                )
+                AmigosScreen(
+                    viewModel = viewModel,
+                    imageCompressor = container.imageCompressor,
+                    onOpenGroup = { groupId ->
+                        navController.navigate(Screen.DetalheGrupo(groupId = groupId))
+                    },
+                )
+            }
+
+            composable<Screen.DetalheGrupo> { backStackEntry ->
+                val route = backStackEntry.toRoute<Screen.DetalheGrupo>()
+                val viewModel: GrupoDetalheViewModel = viewModel(
+                    factory = viewModelFactory {
+                        initializer {
+                            GrupoDetalheViewModel(
+                                groupId = route.groupId,
+                                socialRepository = container.socialRepository,
+                                syncCoordinator = container.socialSyncCoordinator,
+                                realtimeClient = container.supabaseRealtimeClient,
+                            )
+                        }
+                    },
+                )
+                GrupoDetalheScreen(
+                    viewModel = viewModel,
+                    imageCompressor = container.imageCompressor,
+                    onBack = { navController.popBackStack() },
+                    onLeftGroup = { navController.popBackStack() },
                 )
             }
 

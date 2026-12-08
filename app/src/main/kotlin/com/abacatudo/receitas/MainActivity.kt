@@ -63,10 +63,16 @@ class MainActivity : ComponentActivity() {
         val container = (application as AbacatudoApplication).container
         container.connectivityObserver.refresh()
         container.appUpdateManager.checkOnAppOpen()
+        container.socialSyncCoordinator.onAppForeground()
     }
 
     override fun onResume() {
         super.onResume()
         (application as AbacatudoApplication).container.connectivityObserver.refresh()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        (application as AbacatudoApplication).container.socialSyncCoordinator.onAppBackground()
     }
 }

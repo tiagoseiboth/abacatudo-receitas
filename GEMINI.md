@@ -11,10 +11,10 @@
 ## Invariantes de segurança e dados
 
 - **Nunca** leia, imprima ou commite `local.properties`, `keystore/`, `*.jks`, `*.keystore`, `*.apk` ou `*.aab`.
-- Mantenha `DEFAULT_GEMINI_API_KEY = ""` no `buildType` `release` de `app/build.gradle.kts`.
+- Mantenha `DEFAULT_GEMINI_API_KEY = ""` no `buildType` `release` de `app/build.gradle.kts` e **nunca** embuta ou commite `SUPABASE_SECRET_KEY` / `service_role` (o app usa apenas `SUPABASE_URL` e chave pública `anon`/`sb_publishable_` protegida por RLS).
 - **Nunca** use `fallbackToDestructiveMigration()` no Room; mantenha o schema exportado em `app/schemas/` e adicione `Migration(from, to)` explícita quando alterar entidades.
 - **Nunca** deixe arquivos `.py` dentro do workspace (`E:\projetos\abacatudo-receitas`); scripts temporários ficam na pasta de scratch fora do projeto.
-- Preserve exatamente as 4 abas inferiores (`Hoje`, `Receitas`, `Histórico`, `Perfil`).
+- Preserve exatamente as 5 abas inferiores (`Hoje`, `Receitas`, `Amigos`, `Histórico`, `Perfil`).
 
 ## Convenções de build e shell
 

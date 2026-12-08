@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.withTransaction
 import com.abacatudo.receitas.BuildConfig
 import com.abacatudo.receitas.core.media.ImageCompressor
+import com.abacatudo.receitas.core.social.SocialSyncCoordinator
 import com.abacatudo.receitas.core.update.AppUpdateManager
 import com.abacatudo.receitas.data.local.AbacatudoDatabase
 import com.abacatudo.receitas.data.local.DatabaseSeeder
@@ -15,6 +16,8 @@ import com.abacatudo.receitas.data.remote.ConnectivityObserver
 import com.abacatudo.receitas.data.remote.GeminiAiNutritionService
 import com.abacatudo.receitas.data.remote.OpenFoodFactsClient
 import com.abacatudo.receitas.data.remote.RecipeWebScraper
+import com.abacatudo.receitas.data.remote.SupabaseRealtimeClient
+import com.abacatudo.receitas.data.remote.SupabaseSocialClient
 import com.abacatudo.receitas.data.repository.BodyMetricsRepository
 import com.abacatudo.receitas.data.repository.DiaryRepository
 import com.abacatudo.receitas.data.repository.FoodRepository
@@ -22,6 +25,7 @@ import com.abacatudo.receitas.data.repository.MealPlanRepository
 import com.abacatudo.receitas.data.repository.MealTemplateRepository
 import com.abacatudo.receitas.data.repository.ProfileRepository
 import com.abacatudo.receitas.data.repository.RecipeRepository
+import com.abacatudo.receitas.data.repository.SocialRepository
 import com.abacatudo.receitas.data.repository.WaterRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.Json
@@ -57,6 +61,7 @@ class AppContainer(context: Context) {
         userProfileDao = database.userProfileDao(),
         goalHistoryDao = database.goalHistoryDao(),
         runInTransaction = { block -> database.withTransaction { block() } },
+        onDateDataChanged = { date -> socialSyncCoordinator.onLocalDateChanged(date) },
     )
 
     val foodRepository: FoodRepository = FoodRepository(
@@ -74,16 +79,19 @@ class AppContainer(context: Context) {
         recipeDao = database.recipeDao(),
         foodItemDao = database.foodItemDao(),
         runInTransaction = { block -> database.withTransaction { block() } },
+        onDateDataChanged = { date -> socialSyncCoordinator.onLocalDateChanged(date) },
     )
 
     val waterRepository: WaterRepository = WaterRepository(
         waterLogDao = database.waterLogDao(),
+        onDateDataChanged = { date -> socialSyncCoordinator.onLocalDateChanged(date) },
     )
 
     val bodyMetricsRepository: BodyMetricsRepository = BodyMetricsRepository(
         bodyMetricDao = database.bodyMetricDao(),
         userProfileDao = database.userProfileDao(),
         runInTransaction = { block -> database.withTransaction { block() } },
+        onDateDataChanged = { date -> socialSyncCoordinator.onLocalDateChanged(date) },
     )
 
     val mealTemplateRepository: MealTemplateRepository = MealTemplateRepository(
@@ -137,4 +145,45 @@ class AppContainer(context: Context) {
         currentVersionCode = BuildConfig.VERSION_CODE,
         currentVersionName = BuildConfig.VERSION_NAME,
     )
+
+    val supabaseRealtimeClient: SupabaseRealtimeClient = SupabaseRealtimeClient(
+        json = json,
+    )
+
+    val supabaseSocialClient: SupabaseSocialClient = SupabaseSocialClient(
+        configProvider = { settingsDataStore.supabaseConfigFlow.first() },
+        sessionProvider = { settingsDataStore.supabaseSessionFlow.first() },
+        onSessionUpdated = { updated ->
+            settingsDataStore.saveSupabaseSession(updated)
+            supabaseRealtimeClient.updateAccessToken(updated.accessToken)
+        },
+        onSessionExpired = {
+            supabaseRealtimeClient.disconnect()
+            settingsDataStore.clearSupabaseSession()
+        },
+        isOnline = { connectivityObserver.refresh() },
+        json = json,
+    )
+
+    val socialRepository: SocialRepository = SocialRepository(
+        socialDao = database.socialDao(),
+        backend = supabaseSocialClient,
+        settingsDataStore = settingsDataStore,
+        avatarCacheDir = File(applicationContext.cacheDir, "avatar_cache"),
+        realtimeClient = supabaseRealtimeClient,
+        json = json,
+    )
+
+    val socialSyncCoordinator: SocialSyncCoordinator by lazy {
+        SocialSyncCoordinator(
+            socialDao = database.socialDao(),
+            socialRepository = socialRepository,
+            mealLogDao = database.mealLogDao(),
+            waterLogDao = database.waterLogDao(),
+            bodyMetricDao = database.bodyMetricDao(),
+            profileRepository = profileRepository,
+            realtimeClient = supabaseRealtimeClient,
+            isOnline = { connectivityObserver.refresh() },
+        )
+    }
 }

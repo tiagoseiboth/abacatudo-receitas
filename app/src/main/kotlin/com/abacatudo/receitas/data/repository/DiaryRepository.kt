@@ -17,6 +17,7 @@ class DiaryRepository(
     private val recipeDao: RecipeDao,
     private val foodItemDao: FoodItemDao,
     private val runInTransaction: suspend (suspend () -> Unit) -> Unit = { it() },
+    private val onDateDataChanged: (suspend (String) -> Unit)? = null,
 ) {
     fun observeEntriesForDate(date: String): Flow<List<MealLogEntryEntity>> =
         mealLogDao.observeByDate(date)
@@ -74,6 +75,7 @@ class DiaryRepository(
             loggedAt = loggedAt,
         )
         val insertedId = mealLogDao.insert(entry)
+        notifyDateChanged(date)
         return entry.copy(id = insertedId)
     }
 
@@ -120,6 +122,7 @@ class DiaryRepository(
             loggedAt = loggedAt,
         )
         val insertedId = mealLogDao.insert(entry)
+        notifyDateChanged(date)
         return entry.copy(id = insertedId)
     }
 
@@ -156,6 +159,7 @@ class DiaryRepository(
             loggedAt = loggedAt,
         )
         val insertedId = mealLogDao.insert(entry)
+        notifyDateChanged(date)
         return entry.copy(id = insertedId)
     }
 
@@ -181,6 +185,7 @@ class DiaryRepository(
                 )
             }
         }
+        notifyDateChanged(targetDate)
         return sourceEntries.size
     }
 
@@ -215,6 +220,7 @@ class DiaryRepository(
                 )
             }
         }
+        notifyDateChanged(targetDate)
         return template.items.size
     }
 
@@ -237,6 +243,7 @@ class DiaryRepository(
 
     suspend fun clearEntriesForDate(date: String) {
         mealLogDao.deleteByDate(date)
+        notifyDateChanged(date)
     }
 
     suspend fun updateEntryPortion(
@@ -280,9 +287,18 @@ class DiaryRepository(
             fiberConsumedG = existing.fiberConsumedG * ratio,
         )
         mealLogDao.update(updated)
+        notifyDateChanged(updated.date)
     }
 
     suspend fun deleteEntry(entryId: Long) {
+        val date = mealLogDao.getById(entryId)?.date
         mealLogDao.deleteById(entryId)
+        if (date != null) {
+            notifyDateChanged(date)
+        }
+    }
+
+    private suspend fun notifyDateChanged(date: String) {
+        runCatching { onDateDataChanged?.invoke(date) }
     }
 }

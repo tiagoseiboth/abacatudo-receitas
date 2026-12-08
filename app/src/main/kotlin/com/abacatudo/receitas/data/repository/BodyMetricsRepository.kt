@@ -17,6 +17,7 @@ class BodyMetricsRepository(
     private val bodyMetricDao: BodyMetricDao,
     private val userProfileDao: UserProfileDao,
     private val runInTransaction: suspend (suspend () -> Unit) -> Unit = { it() },
+    private val onDateDataChanged: (suspend (String) -> Unit)? = null,
 ) {
     fun observeAllDesc(): Flow<List<BodyMetricEntity>> = bodyMetricDao.observeAllDesc()
 
@@ -63,6 +64,8 @@ class BodyMetricsRepository(
             }
         }
 
+        runCatching { onDateDataChanged?.invoke(date) }
+
         return RecordBodyMetricResult(
             saved = entity,
             previousProfileWeightKg = previousProfileWeight,
@@ -72,5 +75,6 @@ class BodyMetricsRepository(
 
     suspend fun deleteMetric(date: String) {
         bodyMetricDao.deleteByDate(date)
+        runCatching { onDateDataChanged?.invoke(date) }
     }
 }

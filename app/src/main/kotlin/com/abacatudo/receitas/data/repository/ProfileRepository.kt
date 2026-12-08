@@ -21,6 +21,7 @@ class ProfileRepository(
     private val userProfileDao: UserProfileDao,
     private val goalHistoryDao: GoalHistoryDao,
     private val runInTransaction: suspend (suspend () -> Unit) -> Unit = { it() },
+    private val onDateDataChanged: (suspend (String) -> Unit)? = null,
 ) {
     fun observeProfile(): Flow<UserProfileEntity?> = userProfileDao.observeProfile()
 
@@ -79,6 +80,7 @@ class ProfileRepository(
                 ),
             )
         }
+        runCatching { onDateDataChanged?.invoke(effectiveDate) }
     }
 
     fun calculateAutoGoal(
