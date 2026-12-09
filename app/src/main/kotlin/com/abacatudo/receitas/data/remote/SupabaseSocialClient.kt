@@ -146,6 +146,11 @@ class SupabaseSocialClient(
             put("group_member_joined", notificationPreferences.groupMemberJoined)
             put("friend_result", notificationPreferences.friendResult)
             put("ranking_changed", notificationPreferences.rankingChanged)
+            put("workout_checkin", notificationPreferences.workoutCheckin)
+            put("workout_nudge", notificationPreferences.workoutNudge)
+            put("meetup_invite", notificationPreferences.meetupInvite)
+            put("meetup_response", notificationPreferences.meetupResponse)
+            put("challenge_created", notificationPreferences.challengeCreated)
         }
         val body = buildJsonObject {
             put("p_display_name", displayName.trim())
@@ -966,6 +971,11 @@ class SupabaseSocialClient(
         @SerialName("group_member_joined") val groupMemberJoined: Boolean = true,
         @SerialName("friend_result") val friendResult: Boolean = true,
         @SerialName("ranking_changed") val rankingChanged: Boolean = true,
+        @SerialName("workout_checkin") val workoutCheckin: Boolean = true,
+        @SerialName("workout_nudge") val workoutNudge: Boolean = true,
+        @SerialName("meetup_invite") val meetupInvite: Boolean = true,
+        @SerialName("meetup_response") val meetupResponse: Boolean = true,
+        @SerialName("challenge_created") val challengeCreated: Boolean = true,
     ) {
         fun toDomain() = NotificationPreferences(
             friendRequest = friendRequest,
@@ -974,6 +984,11 @@ class SupabaseSocialClient(
             groupMemberJoined = groupMemberJoined,
             friendResult = friendResult,
             rankingChanged = rankingChanged,
+            workoutCheckin = workoutCheckin,
+            workoutNudge = workoutNudge,
+            meetupInvite = meetupInvite,
+            meetupResponse = meetupResponse,
+            challengeCreated = challengeCreated,
         )
     }
 

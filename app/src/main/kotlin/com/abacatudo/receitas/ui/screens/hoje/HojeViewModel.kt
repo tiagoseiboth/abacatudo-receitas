@@ -13,6 +13,7 @@ import com.abacatudo.receitas.data.repository.MealTemplateRepository
 import com.abacatudo.receitas.data.repository.ProfileRepository
 import com.abacatudo.receitas.data.repository.RecipeRepository
 import com.abacatudo.receitas.data.repository.WaterRepository
+import com.abacatudo.receitas.data.repository.WorkoutRepository
 import com.abacatudo.receitas.domain.calculator.WaterGoalCalculator
 import com.abacatudo.receitas.domain.model.DailyGoal
 import com.abacatudo.receitas.domain.model.HouseholdMeasure
@@ -21,6 +22,7 @@ import com.abacatudo.receitas.domain.model.MealType
 import com.abacatudo.receitas.domain.model.NutritionSummary
 import com.abacatudo.receitas.domain.model.ProteinType
 import com.abacatudo.receitas.domain.model.RecipeNutritionBreakdown
+import com.abacatudo.receitas.domain.model.WorkoutDaySummary
 import com.abacatudo.receitas.domain.parser.TextNormalizer
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -95,6 +97,7 @@ data class HojeUiState(
     val selectedFoodProteinType: ProteinType? = null,
     val recentEntriesForActiveMeal: List<MealLogEntryEntity> = emptyList(),
     val copyPreviewEntries: List<MealLogEntryEntity> = emptyList(),
+    val workoutSummary: WorkoutDaySummary? = null,
     val feedbackMessage: String? = null,
     val validationError: String? = null,
 )
@@ -111,6 +114,7 @@ class HojeViewModel(
     private val todayProvider: () -> LocalDate = { LocalDate.now() },
     private val waterRepository: WaterRepository? = null,
     private val mealTemplateRepository: MealTemplateRepository? = null,
+    private val workoutRepository: WorkoutRepository? = null,
 ) : ViewModel() {
 
     constructor(
@@ -122,6 +126,7 @@ class HojeViewModel(
         initialDate: String? = null,
         waterRepository: WaterRepository? = null,
         mealTemplateRepository: MealTemplateRepository? = null,
+        workoutRepository: WorkoutRepository? = null,
     ) : this(
         diaryRepository = diaryRepository,
         recipeRepository = recipeRepository,
@@ -131,6 +136,7 @@ class HojeViewModel(
         initialDate = initialDate,
         waterRepository = waterRepository,
         mealTemplateRepository = mealTemplateRepository,
+        workoutRepository = workoutRepository,
     )
 
     private val initialLocalDate: LocalDate = parseDateOrNull(initialDate) ?: todayProvider()
@@ -154,6 +160,16 @@ class HojeViewModel(
         observePickerCatalogs()
         observeWater()
         observeTemplates()
+        observeWorkoutSummary()
+    }
+
+    private fun observeWorkoutSummary() {
+        val repo = workoutRepository ?: return
+        viewModelScope.launch {
+            repo.observeTodaySummary(_selectedDate.map { it.toString() }).collectLatest { summary ->
+                _uiState.update { it.copy(workoutSummary = summary) }
+            }
+        }
     }
 
     private fun observeDailyDiary() {

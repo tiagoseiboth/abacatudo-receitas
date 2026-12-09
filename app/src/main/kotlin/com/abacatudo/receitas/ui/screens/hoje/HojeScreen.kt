@@ -88,6 +88,7 @@ import com.abacatudo.receitas.domain.model.LogEntryType
 import com.abacatudo.receitas.domain.model.MealType
 import com.abacatudo.receitas.domain.model.SmartEntryMode
 import com.abacatudo.receitas.ui.components.CalorieRingCard
+import com.abacatudo.receitas.ui.components.HojeWorkoutCard
 import com.abacatudo.receitas.ui.components.WaterTrackerCard
 import com.abacatudo.receitas.ui.theme.LocalAbacatudoColors
 import java.text.NumberFormat
@@ -106,6 +107,7 @@ fun HojeScreen(
     onOpenBarcodeScanner: ((date: String, mealType: MealType) -> Unit)? = null,
     onOpenRemainingSuggestions: ((date: String, mealType: MealType) -> Unit)? = null,
     onOpenMealPlans: ((date: String) -> Unit)? = null,
+    onOpenWorkoutAgenda: ((date: String, openCheckinOnStart: Boolean) -> Unit)? = null,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -182,6 +184,18 @@ fun HojeScreen(
                     onAddWater = { amountMl -> viewModel.addWater(amountMl) },
                     onUndo = viewModel::undoLastWater,
                 )
+            }
+
+            state.workoutSummary?.let { workoutSummary ->
+                if (onOpenWorkoutAgenda != null) {
+                    item(key = "workout_agenda_card") {
+                        HojeWorkoutCard(
+                            summary = workoutSummary,
+                            onConfirmPhotoClick = { onOpenWorkoutAgenda(state.selectedDate, true) },
+                            onOpenAgendaClick = { onOpenWorkoutAgenda(state.selectedDate, false) },
+                        )
+                    }
+                }
             }
 
             if (

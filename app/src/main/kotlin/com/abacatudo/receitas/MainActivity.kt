@@ -1,5 +1,6 @@
 package com.abacatudo.receitas
 
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -10,17 +11,27 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.abacatudo.receitas.core.reminder.WorkoutReminderScheduler
 import com.abacatudo.receitas.data.local.ThemePreference
 import com.abacatudo.receitas.ui.navigation.AbacatudoNavHost
 import com.abacatudo.receitas.ui.theme.AbacatudoTheme
 
 /** Activity única do aplicativo Abacatudo Receitas. */
 class MainActivity : ComponentActivity() {
+
+    private var openAgendaFromIntent by mutableStateOf(false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        openAgendaFromIntent = intent?.getBooleanExtra(
+            WorkoutReminderScheduler.EXTRA_OPEN_AGENDA_TREINO,
+            false,
+        ) == true
         val container = (application as AbacatudoApplication).container
 
         enableEdgeToEdge()
@@ -52,9 +63,18 @@ class MainActivity : ComponentActivity() {
             AbacatudoTheme(darkTheme = darkTheme) {
                 AbacatudoNavHost(
                     container = container,
+                    openAgendaOnLaunch = openAgendaFromIntent,
+                    onAgendaLaunchConsumed = { openAgendaFromIntent = false },
                     modifier = Modifier.fillMaxSize(),
                 )
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.getBooleanExtra(WorkoutReminderScheduler.EXTRA_OPEN_AGENDA_TREINO, false)) {
+            openAgendaFromIntent = true
         }
     }
 

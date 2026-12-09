@@ -18,6 +18,7 @@ sealed interface ImageCompressionResult {
         val jpegBytes: ByteArray,
         val width: Int,
         val height: Int,
+        val exifTakenAtIso: String? = null,
     ) : ImageCompressionResult
 
     data class Error(
@@ -103,6 +104,98 @@ class ImageCompressor {
         }
     }
 
+    /**
+     * Comprime foto de check-in de treino para <= 300 KB (`307_200` bytes),
+     * lendo apenas `TAG_DATETIME_ORIGINAL` antes de descartar metadados EXIF (inclusive GPS) na recodificação JPEG.
+     */
+    suspend fun compressCheckinFromUri(
+        context: Context,
+        uri: Uri,
+        maxDimensionPx: Int = CHECKIN_MAX_DIMENSION_PX,
+        maxBytes: Int = CHECKIN_MAX_OUTPUT_BYTES,
+    ): ImageCompressionResult = withContext(Dispatchers.IO) {
+        val resolver = context.contentResolver
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        val openedBounds = resolver.openInputStream(uri)?.use { stream ->
+            BitmapFactory.decodeStream(stream, null, bounds)
+            true
+        } ?: false
+
+        if (!openedBounds || bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+            return@withContext ImageCompressionResult.Error(
+                kind = RemoteErrorKind.INVALID_IMAGE,
+                messagePtBr = "Não foi possível abrir a foto selecionada.",
+            )
+        }
+
+        val (orientation, exifTakenAtIso) = runCatching {
+            resolver.openInputStream(uri)?.use { stream ->
+                val exif = ExifInterface(stream)
+                val orient = exif.getAttributeInt(
+                    ExifInterface.TAG_ORIENTATION,
+                    ExifInterface.ORIENTATION_NORMAL,
+                )
+                val rawDate = exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL)
+                    ?: exif.getAttribute(ExifInterface.TAG_DATETIME)
+                orient to parseExifDateToIso(rawDate)
+            } ?: (ExifInterface.ORIENTATION_NORMAL to null)
+        }.getOrDefault(ExifInterface.ORIENTATION_NORMAL to null)
+
+        val sampleSize = computeSampleSize(bounds.outWidth, bounds.outHeight, maxDimensionPx)
+        val decodeOpts = BitmapFactory.Options().apply {
+            inSampleSize = sampleSize
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+        }
+        val decoded = resolver.openInputStream(uri)?.use { stream ->
+            BitmapFactory.decodeStream(stream, null, decodeOpts)
+        } ?: return@withContext ImageCompressionResult.Error(
+            kind = RemoteErrorKind.INVALID_IMAGE,
+            messagePtBr = "Não foi possível decodificar a foto selecionada.",
+        )
+
+        var rotated: Bitmap = decoded
+        try {
+            rotated = applyExifOrientation(decoded, orientation)
+            val compressed = selectCompressedBytes(
+                initialWidth = rotated.width,
+                initialHeight = rotated.height,
+                maxDimensionPx = maxDimensionPx,
+                maxBytes = maxBytes,
+            ) { targetW, targetH, quality ->
+                val out = ByteArrayOutputStream()
+                val bmp = if (targetW == rotated.width && targetH == rotated.height) {
+                    rotated
+                } else {
+                    Bitmap.createScaledBitmap(rotated, targetW, targetH, true)
+                }
+                try {
+                    // `Bitmap.compress` gera novo JPEG sem metadados EXIF de localização (GPS).
+                    bmp.compress(Bitmap.CompressFormat.JPEG, quality, out)
+                } finally {
+                    if (bmp !== rotated) {
+                        bmp.recycle()
+                    }
+                }
+                out.toByteArray()
+            } ?: return@withContext ImageCompressionResult.Error(
+                kind = RemoteErrorKind.IMAGE_TOO_LARGE,
+                messagePtBr = "A foto ultrapassou 300 KB mesmo após compressão máxima.",
+            )
+
+            ImageCompressionResult.Success(
+                jpegBytes = compressed.first,
+                width = compressed.second,
+                height = compressed.third,
+                exifTakenAtIso = exifTakenAtIso,
+            )
+        } finally {
+            if (rotated !== decoded) {
+                rotated.recycle()
+            }
+            decoded.recycle()
+        }
+    }
+
     private fun applyExifOrientation(
         bitmap: Bitmap,
         orientation: Int,
@@ -144,6 +237,52 @@ class ImageCompressor {
     companion object {
         const val MAX_DIMENSION_PX = 1280
         const val MAX_OUTPUT_BYTES = 2_800_000
+        const val CHECKIN_MAX_DIMENSION_PX = 1080
+        const val CHECKIN_MAX_OUTPUT_BYTES = 307_200
+
+        /**
+         * Converte data EXIF padrão `"YYYY:MM:DD HH:MM:SS"` para ISO `"YYYY-MM-DDTHH:MM:SS"`.
+         * Retorna `null` para entradas ausentes ou inválidas.
+         */
+        fun parseExifDateToIso(rawExifDateTime: String?): String? {
+            val clean = rawExifDateTime?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+            val match = Regex("""^(\d{4}):(\d{2}):(\d{2})[ T](\d{2}:\d{2}:\d{2}).*$""").find(clean)
+                ?: Regex("""^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}:\d{2}:\d{2}).*$""").find(clean)
+                ?: return null
+            val (y, m, d, time) = match.destructured
+            val year = y.toIntOrNull() ?: return null
+            val month = m.toIntOrNull() ?: return null
+            val day = d.toIntOrNull() ?: return null
+            if (year < 2000 || month !in 1..12 || day !in 1..31) return null
+            return "$y-$m-$d" + "T" + time
+        }
+
+        /**
+         * Reduz qualidade JPEG e dimensão progressivamente até caber em `maxBytes` (`300 KB` padrão).
+         */
+        fun selectCompressedBytes(
+            initialWidth: Int,
+            initialHeight: Int,
+            maxDimensionPx: Int = CHECKIN_MAX_DIMENSION_PX,
+            maxBytes: Int = CHECKIN_MAX_OUTPUT_BYTES,
+            encode: (width: Int, height: Int, quality: Int) -> ByteArray,
+        ): Triple<ByteArray, Int, Int>? {
+            if (initialWidth <= 0 || initialHeight <= 0 || maxBytes <= 0) return null
+            val dimensionSteps = listOf(maxDimensionPx, 840, 640)
+                .filter { it in 1..maxDimensionPx }
+                .distinct()
+            val qualities = listOf(85, 75, 65, 55, 45)
+            for (dim in dimensionSteps) {
+                val (targetW, targetH) = computeTargetDimensions(initialWidth, initialHeight, dim)
+                for (q in qualities) {
+                    val bytes = encode(targetW, targetH, q)
+                    if (bytes.size <= maxBytes) {
+                        return Triple(bytes, targetW, targetH)
+                    }
+                }
+            }
+            return null
+        }
 
         fun computeSampleSize(
             width: Int,

@@ -30,12 +30,22 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.ExitToApp
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.CameraAlt
 import androidx.compose.material.icons.outlined.CloudSync
 import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.EmojiEvents
+import androidx.compose.material.icons.outlined.Event
+import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -73,19 +83,35 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.abacatudo.receitas.core.media.ImageCompressionResult
 import com.abacatudo.receitas.core.media.ImageCompressor
 import com.abacatudo.receitas.core.social.SocialShareHelper
+import com.abacatudo.receitas.domain.model.ChallengeCountMode
+import com.abacatudo.receitas.domain.model.ChallengeParticipantProgress
+import com.abacatudo.receitas.domain.model.GroupChallenge
 import com.abacatudo.receitas.domain.model.GroupIconOption
 import com.abacatudo.receitas.domain.model.GroupMemberItem
 import com.abacatudo.receitas.domain.model.GroupRole
+import com.abacatudo.receitas.domain.model.GroupWorkoutFeedItem
+import com.abacatudo.receitas.domain.model.MeetupRsvpStatus
 import com.abacatudo.receitas.domain.model.MemberRankingRow
+import com.abacatudo.receitas.domain.model.NudgeCandidate
 import com.abacatudo.receitas.domain.model.RankingCriterion
 import com.abacatudo.receitas.domain.model.RankingPeriod
 import com.abacatudo.receitas.domain.model.SharedDailyResult
 import com.abacatudo.receitas.domain.model.SocialProfile
+import com.abacatudo.receitas.domain.model.WorkoutCheckin
+import com.abacatudo.receitas.domain.model.WorkoutMeetup
+import com.abacatudo.receitas.domain.model.WorkoutMemberRankingRow
+import com.abacatudo.receitas.domain.model.WorkoutRankingCriterion
+import com.abacatudo.receitas.ui.components.CheckinPhotoBox
+import com.abacatudo.receitas.ui.components.CreateWorkoutCheckinDialog
+import com.abacatudo.receitas.ui.components.FullScreenCheckinPhotoDialog
 import com.abacatudo.receitas.ui.components.GroupComparisonBarChart
 import com.abacatudo.receitas.ui.components.GroupIconBadge
 import com.abacatudo.receitas.ui.components.MemberEvolutionLineChart
 import com.abacatudo.receitas.ui.components.RealtimeStatusChip
 import com.abacatudo.receitas.ui.components.SocialAvatar
+import com.abacatudo.receitas.ui.components.WorkoutBadgePill
+import com.abacatudo.receitas.ui.components.WorkoutComparisonBarChart
+import java.time.LocalDate
 import com.abacatudo.receitas.ui.components.formatCriterionValue
 import com.abacatudo.receitas.ui.components.formatRelativeEpochPtBr
 import com.abacatudo.receitas.ui.components.formatShortDateBr
@@ -112,6 +138,10 @@ fun GrupoDetalheScreen(
     var showInviteModal by remember { mutableStateOf(false) }
     var showEditModal by remember { mutableStateOf(false) }
     var showLeaveDialog by remember { mutableStateOf(false) }
+    var showCreateWorkoutCheckinModal by remember { mutableStateOf(false) }
+    var showCreateChallengeModal by remember { mutableStateOf(false) }
+    var showCreateMeetupModal by remember { mutableStateOf(false) }
+    var fullScreenFeedItem by remember { mutableStateOf<GroupWorkoutFeedItem?>(null) }
     var selectedMemberForHistory by remember { mutableStateOf<MemberRankingRow?>(null) }
     var memberForPermissionMenu by remember { mutableStateOf<GroupMemberItem?>(null) }
     var localClipboardMsg by remember { mutableStateOf<String?>(null) }
@@ -334,55 +364,160 @@ fun GrupoDetalheScreen(
                 }
             }
 
-            // Filtros de Período e Critério
+            // Seletor de sub-abas internas do grupo (Feed | Desafios | Ranking | Treinos Juntos)
             item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.dp, macroColors.cardBorderColor),
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text("Período de análise", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            RankingPeriod.entries.forEach { period ->
-                                FilterChip(
-                                    selected = state.selectedPeriod == period,
-                                    onClick = { viewModel.selectPeriod(period) },
-                                    label = { Text(period.labelPtBr) },
-                                )
-                            }
-                        }
-                        Text("Critério do ranking", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            RankingCriterion.entries.forEach { criterion ->
-                                FilterChip(
-                                    selected = state.selectedCriterion == criterion,
-                                    onClick = { viewModel.selectCriterion(criterion) },
-                                    label = { Text(criterion.labelPtBr) },
-                                )
-                            }
-                        }
-                        Text(
-                            text = "Baseado em registros reais do diário (calorias 60%–105% da meta, proteína ≥ 90% e hidratação ≥ 100%).",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    GroupDetailSubTab.entries.forEach { tab ->
+                        FilterChip(
+                            selected = state.selectedSubTab == tab,
+                            onClick = { viewModel.selectSubTab(tab) },
+                            label = { Text(tab.labelPtBr) },
                         )
                     }
                 }
             }
 
-            // Estatísticas coletivas + Gráfico comparativo
-            state.collectiveStats?.let { stats ->
+            if (state.selectedSubTab == GroupDetailSubTab.FEED) {
+                item {
+                    Button(
+                        onClick = { showCreateWorkoutCheckinModal = true },
+                        enabled = state.hasWorkoutModule,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Icon(Icons.Outlined.CameraAlt, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Confirmar treino com foto neste grupo")
+                    }
+                }
+
+                if (state.nudgeCandidatesToday.isNotEmpty()) {
+                    item {
+                        NudgeCandidatesCard(
+                            candidates = state.nudgeCandidatesToday,
+                            onNudge = viewModel::sendNudge,
+                        )
+                    }
+                }
+
+                if (state.feedItems.isEmpty()) {
+                    item {
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(18.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            border = BorderStroke(1.dp, macroColors.cardBorderColor),
+                        ) {
+                            Text(
+                                text = "Nenhum check-in de treino postado ainda neste grupo. Seja o primeiro a confirmar com foto!",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(16.dp),
+                            )
+                        }
+                    }
+                } else {
+                    items(state.feedItems, key = { "feed_${it.checkin.id}" }) { item ->
+                        GroupFeedCheckinCard(
+                            item = item,
+                            isMine = item.checkin.userId == state.myUserId,
+                            avatarRevision = state.avatarRevision,
+                            photoRevision = state.workoutPhotoRevision,
+                            loadAvatarBytes = viewModel::loadAvatarBytes,
+                            ensureCheckinPhotoCached = viewModel::ensureCheckinPhotoCached,
+                            onOpenPhoto = { fullScreenFeedItem = item },
+                            onDelete = { viewModel.deleteWorkoutCheckin(item.checkin.id) },
+                        )
+                    }
+                }
+            }
+
+            if (state.selectedSubTab == GroupDetailSubTab.CHALLENGES) {
+                item {
+                    Button(
+                        onClick = { showCreateChallengeModal = true },
+                        enabled = state.hasWorkoutModule,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Icon(Icons.Outlined.EmojiEvents, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Criar novo desafio no grupo")
+                    }
+                }
+
+                if (state.challengesWithProgress.isEmpty()) {
+                    item {
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(18.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            border = BorderStroke(1.dp, macroColors.cardBorderColor),
+                        ) {
+                            Text(
+                                text = "Nenhum desafio criado neste grupo ainda. Lance uma meta para o time!",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(16.dp),
+                            )
+                        }
+                    }
+                } else {
+                    items(state.challengesWithProgress, key = { "ch_${it.first.id}" }) { (challenge, progress) ->
+                        GroupChallengeCard(
+                            challenge = challenge,
+                            progress = progress,
+                            canDelete = challenge.createdBy == state.myUserId || state.myRole.isAdminOrOwner,
+                            onDelete = { viewModel.deleteChallenge(challenge.id) },
+                        )
+                    }
+                }
+            }
+
+            if (state.selectedSubTab == GroupDetailSubTab.MEETUPS) {
+                item {
+                    Button(
+                        onClick = { showCreateMeetupModal = true },
+                        enabled = state.hasWorkoutModule,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Icon(Icons.Outlined.Event, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Chamar GymBro (agendar treino junto)")
+                    }
+                }
+
+                if (state.meetups.isEmpty()) {
+                    item {
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(18.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            border = BorderStroke(1.dp, macroColors.cardBorderColor),
+                        ) {
+                            Text(
+                                text = "Nenhum treino em conjunto agendado ainda. Convide um amigo do grupo!",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(16.dp),
+                            )
+                        }
+                    }
+                } else {
+                    items(state.meetups, key = { "mp_${it.id}" }) { meetup ->
+                        GroupMeetupCard(
+                            meetup = meetup,
+                            canDelete = meetup.creatorId == state.myUserId || state.myRole.isAdminOrOwner,
+                            onRespond = { status -> viewModel.respondMeetup(meetup.id, status) },
+                            onDelete = { viewModel.deleteMeetup(meetup.id) },
+                        )
+                    }
+                }
+            }
+
+            if (state.selectedSubTab == GroupDetailSubTab.RANKING) {
+                // Filtros de Modo (Dieta | Treino), Período e Critério
                 item {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
@@ -391,34 +526,66 @@ fun GrupoDetalheScreen(
                         border = BorderStroke(1.dp, macroColors.cardBorderColor),
                     ) {
                         Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Text("Dashboard Comparativo do Grupo", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                CollectiveStatPill("Ativos", "${stats.activeMembersCount}/${stats.totalMembersCount}", Modifier.weight(1f))
-                                CollectiveStatPill("Dias reg.", "${stats.totalLoggedDays}", Modifier.weight(1f))
-                                CollectiveStatPill(
-                                    "Média",
-                                    stats.averageAdherencePercent?.let { "${it.roundToInt()}%" } ?: "-",
-                                    Modifier.weight(1f),
-                                )
-                                CollectiveStatPill(
-                                    "Água",
-                                    String.format(Locale.forLanguageTag("pt-BR"), "%.1fL", stats.totalWaterMl / 1000.0),
-                                    Modifier.weight(1f),
-                                )
+                            Text("Ranking por", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                GroupRankingMode.entries.forEach { mode ->
+                                    FilterChip(
+                                        selected = state.selectedRankingMode == mode,
+                                        onClick = { viewModel.selectRankingMode(mode) },
+                                        label = { Text(mode.labelPtBr) },
+                                    )
+                                }
                             }
-                            GroupComparisonBarChart(
-                                rows = state.rankingRows,
-                                criterion = state.selectedCriterion,
-                            )
-                            stats.lastUpdatedAtEpochMs?.let { ts ->
+                            Text("Período de análise", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                RankingPeriod.entries.forEach { period ->
+                                    FilterChip(
+                                        selected = state.selectedPeriod == period,
+                                        onClick = { viewModel.selectPeriod(period) },
+                                        label = { Text(period.labelPtBr) },
+                                    )
+                                }
+                            }
+                            Text("Critério do ranking", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                            if (state.selectedRankingMode == GroupRankingMode.DIET) {
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    RankingCriterion.entries.forEach { criterion ->
+                                        FilterChip(
+                                            selected = state.selectedCriterion == criterion,
+                                            onClick = { viewModel.selectCriterion(criterion) },
+                                            label = { Text(criterion.labelPtBr) },
+                                        )
+                                    }
+                                }
                                 Text(
-                                    text = "Última atualização no grupo: ${formatRelativeEpochPtBr(ts)}",
+                                    text = "Baseado em registros reais do diário (calorias 60%–105% da meta, proteína ≥ 90% e hidratação ≥ 100%).",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            } else {
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    WorkoutRankingCriterion.entries.forEach { criterion ->
+                                        FilterChip(
+                                            selected = state.selectedWorkoutCriterion == criterion,
+                                            onClick = { viewModel.selectWorkoutCriterion(criterion) },
+                                            label = { Text(criterion.labelPtBr) },
+                                        )
+                                    }
+                                }
+                                Text(
+                                    text = "Baseado exclusivamente em check-ins de treino confirmados por foto.",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -426,27 +593,106 @@ fun GrupoDetalheScreen(
                         }
                     }
                 }
-            }
 
-            // Ranking do grupo
-            item {
-                Text(
-                    text = "Ranking do Grupo (toque para ver histórico)",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
+                if (state.selectedRankingMode == GroupRankingMode.DIET) {
+                    // Estatísticas coletivas + Gráfico comparativo de Dieta
+                    state.collectiveStats?.let { stats ->
+                        item {
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(20.dp),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                                border = BorderStroke(1.dp, macroColors.cardBorderColor),
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    Text("Dashboard Comparativo do Grupo", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        CollectiveStatPill("Ativos", "${stats.activeMembersCount}/${stats.totalMembersCount}", Modifier.weight(1f))
+                                        CollectiveStatPill("Dias reg.", "${stats.totalLoggedDays}", Modifier.weight(1f))
+                                        CollectiveStatPill(
+                                            "Média",
+                                            stats.averageAdherencePercent?.let { "${it.roundToInt()}%" } ?: "-",
+                                            Modifier.weight(1f),
+                                        )
+                                        CollectiveStatPill(
+                                            "Água",
+                                            String.format(Locale.forLanguageTag("pt-BR"), "%.1fL", stats.totalWaterMl / 1000.0),
+                                            Modifier.weight(1f),
+                                        )
+                                    }
+                                    GroupComparisonBarChart(
+                                        rows = state.rankingRows,
+                                        criterion = state.selectedCriterion,
+                                    )
+                                    stats.lastUpdatedAtEpochMs?.let { ts ->
+                                        Text(
+                                            text = "Última atualização no grupo: ${formatRelativeEpochPtBr(ts)}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
 
-            items(state.rankingRows, key = { "rank_${it.member.profile.userId}" }) { row ->
-                RankingMemberCard(
-                    row = row,
-                    criterion = state.selectedCriterion,
-                    isMe = row.member.profile.userId == state.myUserId,
-                    avatarRevision = state.avatarRevision,
-                    loadAvatarBytes = viewModel::loadAvatarBytes,
-                    onClick = { selectedMemberForHistory = row },
-                )
+                    // Ranking do grupo (Dieta)
+                    item {
+                        Text(
+                            text = "Ranking do Grupo (toque para ver histórico)",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+
+                    items(state.rankingRows, key = { "rank_${it.member.profile.userId}" }) { row ->
+                        RankingMemberCard(
+                            row = row,
+                            criterion = state.selectedCriterion,
+                            isMe = row.member.profile.userId == state.myUserId,
+                            avatarRevision = state.avatarRevision,
+                            loadAvatarBytes = viewModel::loadAvatarBytes,
+                            onClick = { selectedMemberForHistory = row },
+                        )
+                    }
+                } else {
+                    // Gráfico e Ranking de Constância nos Treinos
+                    item {
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(20.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            border = BorderStroke(1.dp, macroColors.cardBorderColor),
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                Text("Constância de Treinos", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                WorkoutComparisonBarChart(
+                                    rows = state.workoutRankingRows,
+                                    criterion = state.selectedWorkoutCriterion,
+                                )
+                            }
+                        }
+                    }
+
+                    items(state.workoutRankingRows, key = { "wrank_${it.member.profile.userId}" }) { row ->
+                        WorkoutRankingMemberCard(
+                            row = row,
+                            isMe = row.member.profile.userId == state.myUserId,
+                            avatarRevision = state.avatarRevision,
+                            loadAvatarBytes = viewModel::loadAvatarBytes,
+                        )
+                    }
+                }
             }
 
             // Lista de participantes e controle de permissões
@@ -612,7 +858,59 @@ fun GrupoDetalheScreen(
             },
         )
     }
+
+    if (showCreateWorkoutCheckinModal) {
+        CreateWorkoutCheckinDialog(
+            initialDate = state.todayDate,
+            todayDate = state.todayDate,
+            availableGroups = state.availableGroupsForCheckin,
+            isAuthenticated = true,
+            initialSelectedGroupIds = setOf(state.groupId()),
+            imageCompressor = imageCompressor,
+            isSubmitting = state.isWorking,
+            onDismiss = { showCreateWorkoutCheckinModal = false },
+            onConfirm = { date, cat, dur, cap, bytes, src, exif, gids ->
+                viewModel.createWorkoutCheckin(date, cat, dur, cap, bytes, src, exif, gids)
+                showCreateWorkoutCheckinModal = false
+            },
+        )
+    }
+
+    fullScreenFeedItem?.let { item ->
+        FullScreenCheckinPhotoDialog(
+            checkin = item.checkin,
+            authorName = item.author.displayName,
+            photoRevision = state.workoutPhotoRevision,
+            ensureCached = viewModel::ensureCheckinPhotoCached,
+            onDismiss = { fullScreenFeedItem = null },
+        )
+    }
+
+    if (showCreateChallengeModal) {
+        CreateChallengeModal(
+            todayDate = state.todayDate,
+            onDismiss = { showCreateChallengeModal = false },
+            onConfirm = { title, target, mode, start, end ->
+                viewModel.createChallenge(title, target, mode, start, end)
+                showCreateChallengeModal = false
+            },
+        )
+    }
+
+    if (showCreateMeetupModal) {
+        CreateMeetupModal(
+            todayDate = state.todayDate,
+            members = state.members.filter { it.profile.userId != state.myUserId },
+            onDismiss = { showCreateMeetupModal = false },
+            onConfirm = { title, date, time, loc, invitees ->
+                viewModel.createMeetup(title, date, time, loc, invitees)
+                showCreateMeetupModal = false
+            },
+        )
+    }
 }
+
+private fun GrupoDetalheUiState.groupId(): String = group?.id.orEmpty()
 
 @Composable
 private fun RankingMemberCard(
@@ -893,4 +1191,482 @@ private fun CollectiveStatPill(
             Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         }
     }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun NudgeCandidatesCard(
+    candidates: List<NudgeCandidate>,
+    onNudge: (String) -> Unit,
+) {
+    val macroColors = LocalAbacatudoColors.current
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, macroColors.cardBorderColor),
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Icon(Icons.Outlined.NotificationsActive, contentDescription = null, tint = macroColors.pitAccentColor, modifier = Modifier.size(18.dp))
+                Text("Treino previsto hoje sem check-in", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+            }
+            candidates.forEach { cand ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(cand.member.profile.displayName, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    OutlinedButton(
+                        onClick = { onNudge(cand.member.profile.userId) },
+                        enabled = !cand.alreadyNudgedToday,
+                    ) {
+                        Text(if (cand.alreadyNudgedToday) "Cutucado hoje" else "Cutucar")
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun GroupFeedCheckinCard(
+    item: GroupWorkoutFeedItem,
+    isMine: Boolean,
+    avatarRevision: Int,
+    photoRevision: Int,
+    loadAvatarBytes: suspend (String) -> ByteArray?,
+    ensureCheckinPhotoCached: suspend (WorkoutCheckin) -> java.io.File?,
+    onOpenPhoto: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val macroColors = LocalAbacatudoColors.current
+    val chk = item.checkin
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, macroColors.cardBorderColor),
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                SocialAvatar(
+                    displayName = item.author.displayName,
+                    avatarPath = item.author.avatarUrl,
+                    avatarRevision = avatarRevision,
+                    loadAvatarBytes = loadAvatarBytes,
+                    size = 40.dp,
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = if (isMine) "${item.author.displayName} (Você)" else item.author.displayName,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        text = "${formatShortDateBr(chk.workoutDate)} • ${chk.category.labelPtBr}" +
+                            (chk.durationMin?.let { " • $it min" } ?: ""),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (isMine) {
+                    IconButton(onClick = onDelete) {
+                        Icon(Icons.Outlined.DeleteOutline, contentDescription = "Excluir check-in", tint = MaterialTheme.colorScheme.error)
+                    }
+                }
+            }
+
+            CheckinPhotoBox(
+                checkin = chk,
+                photoRevision = photoRevision,
+                ensureCached = ensureCheckinPhotoCached,
+                shape = RoundedCornerShape(14.dp),
+                onClick = onOpenPhoto,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(210.dp),
+            )
+
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                chk.badges.forEach { badge -> WorkoutBadgePill(badge) }
+            }
+
+            if (chk.caption.isNotBlank()) {
+                Text(chk.caption, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }
+}
+
+@Composable
+private fun GroupChallengeCard(
+    challenge: GroupChallenge,
+    progress: List<ChallengeParticipantProgress>,
+    canDelete: Boolean,
+    onDelete: () -> Unit,
+) {
+    val macroColors = LocalAbacatudoColors.current
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, macroColors.cardBorderColor),
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(challenge.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Text(
+                        text = "Meta: ${challenge.targetCount} (${challenge.countMode.labelPtBr}) • ${formatShortDateBr(challenge.startDate)} até ${formatShortDateBr(challenge.endDate)}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (canDelete) {
+                    IconButton(onClick = onDelete) {
+                        Icon(Icons.Outlined.DeleteOutline, contentDescription = "Excluir desafio", tint = MaterialTheme.colorScheme.error)
+                    }
+                }
+            }
+
+            progress.forEach { row ->
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(row.member.profile.displayName, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium)
+                        Text(
+                            text = "${row.currentCount}/${row.targetCount}" + if (row.completed) " ✓" else "",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = if (row.completed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    LinearProgressIndicator(
+                        progress = { (row.percent / 100.0).toFloat().coerceIn(0f, 1f) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(6.dp)
+                            .clip(RoundedCornerShape(999.dp)),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GroupMeetupCard(
+    meetup: WorkoutMeetup,
+    canDelete: Boolean,
+    onRespond: (MeetupRsvpStatus) -> Unit,
+    onDelete: () -> Unit,
+) {
+    val macroColors = LocalAbacatudoColors.current
+    val goingCount = meetup.rsvps.count { it.status == MeetupRsvpStatus.GOING }
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, macroColors.cardBorderColor),
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(meetup.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Text(
+                        text = "${formatShortDateBr(meetup.scheduledDate)} às ${meetup.scheduledTime} • por ${meetup.creatorName}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (meetup.locationNote.isNotBlank()) {
+                        Text("Local: ${meetup.locationNote}", style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+                if (canDelete) {
+                    IconButton(onClick = onDelete) {
+                        Icon(Icons.Outlined.DeleteOutline, contentDescription = "Remover", tint = MaterialTheme.colorScheme.error)
+                    }
+                }
+            }
+
+            Text(
+                text = "Confirmados: $goingCount participante(s)",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.SemiBold,
+            )
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (meetup.myRsvpStatus == MeetupRsvpStatus.GOING) {
+                    Button(onClick = { onRespond(MeetupRsvpStatus.GOING) }, modifier = Modifier.weight(1f)) {
+                        Text("Vou ✓")
+                    }
+                } else {
+                    OutlinedButton(onClick = { onRespond(MeetupRsvpStatus.GOING) }, modifier = Modifier.weight(1f)) {
+                        Text("Vou")
+                    }
+                }
+                if (meetup.myRsvpStatus == MeetupRsvpStatus.DECLINED) {
+                    Button(onClick = { onRespond(MeetupRsvpStatus.DECLINED) }, modifier = Modifier.weight(1f)) {
+                        Text("Não posso ✓")
+                    }
+                } else {
+                    OutlinedButton(onClick = { onRespond(MeetupRsvpStatus.DECLINED) }, modifier = Modifier.weight(1f)) {
+                        Text("Não posso")
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WorkoutRankingMemberCard(
+    row: WorkoutMemberRankingRow,
+    isMe: Boolean,
+    avatarRevision: Int,
+    loadAvatarBytes: suspend (String) -> ByteArray?,
+) {
+    val macroColors = LocalAbacatudoColors.current
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (isMe) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f) else MaterialTheme.colorScheme.surface,
+        ),
+        border = BorderStroke(1.dp, macroColors.cardBorderColor),
+    ) {
+        Row(
+            modifier = Modifier.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                text = row.rank?.let { "#$it" } ?: "-",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.width(32.dp),
+            )
+            SocialAvatar(
+                displayName = row.member.profile.displayName,
+                avatarPath = row.member.profile.avatarUrl,
+                avatarRevision = avatarRevision,
+                loadAvatarBytes = loadAvatarBytes,
+                size = 40.dp,
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = if (isMe) "${row.member.profile.displayName} (Você)" else row.member.profile.displayName,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    text = if (row.hasRealData) {
+                        "${row.trainedDays} dia(s) • ${row.totalCheckins} check-in(s) • Seq. máx ${row.longestStreak}"
+                    } else {
+                        "Sem check-ins no período"
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            row.scheduleAdherencePercent?.let { pct ->
+                Text("${pct.roundToInt()}%", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CreateChallengeModal(
+    todayDate: String,
+    onDismiss: () -> Unit,
+    onConfirm: (title: String, targetCount: Int, mode: ChallengeCountMode, startDate: String, endDate: String) -> Unit,
+) {
+    var title by remember { mutableStateOf("") }
+    var targetInput by remember { mutableStateOf("12") }
+    var countMode by remember { mutableStateOf(ChallengeCountMode.UNIQUE_DAYS) }
+    var durationDays by remember { mutableStateOf(30) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Novo desafio no grupo") },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = { title = it.take(80) },
+                    label = { Text("Título (ex.: 16 treinos no mês)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = targetInput,
+                    onValueChange = { targetInput = it.filter(Char::isDigit).take(3) },
+                    label = { Text("Meta numérica de treinos") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text("Contagem", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ChallengeCountMode.entries.forEach { mode ->
+                        FilterChip(
+                            selected = countMode == mode,
+                            onClick = { countMode = mode },
+                            label = { Text(mode.labelPtBr) },
+                        )
+                    }
+                }
+                Text("Duração a partir de hoje", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(7, 14, 30, 60).forEach { days ->
+                        FilterChip(
+                            selected = durationDays == days,
+                            onClick = { durationDays = days },
+                            label = { Text("$days dias") },
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            val target = targetInput.toIntOrNull()?.coerceIn(1, 365) ?: 0
+            Button(
+                onClick = {
+                    val start = LocalDate.parse(todayDate)
+                    val end = start.plusDays((durationDays - 1).toLong())
+                    onConfirm(title.trim(), target, countMode, start.toString(), end.toString())
+                },
+                enabled = title.trim().length >= 2 && target > 0,
+            ) { Text("Criar desafio") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancelar") }
+        },
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CreateMeetupModal(
+    todayDate: String,
+    members: List<GroupMemberItem>,
+    onDismiss: () -> Unit,
+    onConfirm: (title: String, date: String, time: String, locationNote: String, inviteeIds: List<String>) -> Unit,
+) {
+    var title by remember { mutableStateOf("") }
+    val today = remember(todayDate) { LocalDate.parse(todayDate) }
+    var date by remember { mutableStateOf(today.toString()) }
+    var time by remember { mutableStateOf("19:00") }
+    var location by remember { mutableStateOf("") }
+    var selectedInvitees by remember { mutableStateOf(members.map { it.profile.userId }.toSet()) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Chamar GymBro") },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = { title = it.take(80) },
+                    label = { Text("Treino (ex.: Pernas na academia)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    (0..3).forEach { offset ->
+                        val d = today.plusDays(offset.toLong())
+                        val lbl = when (offset) {
+                            0 -> "Hoje"
+                            1 -> "Amanhã"
+                            else -> formatShortDateBr(d.toString())
+                        }
+                        FilterChip(
+                            selected = date == d.toString(),
+                            onClick = { date = d.toString() },
+                            label = { Text(lbl) },
+                        )
+                    }
+                }
+                OutlinedTextField(
+                    value = time,
+                    onValueChange = { time = it.take(5) },
+                    label = { Text("Horário (HH:mm)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = location,
+                    onValueChange = { location = it.take(120) },
+                    label = { Text("Local (opcional)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (members.isNotEmpty()) {
+                    Text("Convidar amigos do grupo", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                    members.forEach { m ->
+                        val uid = m.profile.userId
+                        val checked = uid in selectedInvitees
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { selectedInvitees = if (checked) selectedInvitees - uid else selectedInvitees + uid },
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Checkbox(
+                                checked = checked,
+                                onCheckedChange = { on -> selectedInvitees = if (on) selectedInvitees + uid else selectedInvitees - uid },
+                            )
+                            Text(m.profile.displayName, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            val validTime = Regex("""^\d{2}:\d{2}$""").matches(time.trim())
+            Button(
+                onClick = { onConfirm(title.trim(), date, time.trim(), location.trim(), selectedInvitees.toList()) },
+                enabled = title.trim().length >= 2 && validTime,
+            ) { Text("Enviar convite") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancelar") }
+        },
+    )
 }

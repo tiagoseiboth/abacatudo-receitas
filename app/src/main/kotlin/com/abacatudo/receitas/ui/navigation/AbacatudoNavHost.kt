@@ -79,6 +79,8 @@ import com.abacatudo.receitas.ui.screens.saldo.SugestoesSaldoScreen
 import com.abacatudo.receitas.ui.screens.saldo.SugestoesSaldoViewModel
 import com.abacatudo.receitas.ui.screens.scanner.ScannerProdutoScreen
 import com.abacatudo.receitas.ui.screens.scanner.ScannerProdutoViewModel
+import com.abacatudo.receitas.ui.screens.treino.AgendaTreinoScreen
+import com.abacatudo.receitas.ui.screens.treino.AgendaTreinoViewModel
 
 private data class BottomTabItem(
     val label: String,
@@ -88,10 +90,12 @@ private data class BottomTabItem(
     val isSelected: (androidx.navigation.NavDestination?) -> Boolean,
 )
 
-/** Host principal de navegação com barra inferior de 4 abas e fluxo inicial de onboarding. */
+/** Host principal de navegação com barra inferior de 5 abas e fluxo inicial de onboarding. */
 @Composable
 fun AbacatudoNavHost(
     container: AppContainer,
+    openAgendaOnLaunch: Boolean = false,
+    onAgendaLaunchConsumed: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var startDestination by remember { mutableStateOf<Screen?>(null) }
@@ -126,6 +130,15 @@ fun AbacatudoNavHost(
     val updateState by container.appUpdateManager.uiState.collectAsStateWithLifecycle()
     val socialUnreadBadge by container.socialRepository.observeUnreadBadgeCount()
         .collectAsStateWithLifecycle(initialValue = 0)
+
+    LaunchedEffect(openAgendaOnLaunch, resolvedStart) {
+        if (openAgendaOnLaunch && resolvedStart != Screen.Onboarding) {
+            navController.navigate(Screen.AgendaTreino(openCheckinOnStart = false)) {
+                launchSingleTop = true
+            }
+            onAgendaLaunchConsumed()
+        }
+    }
 
     val tabs = remember {
         listOf(
@@ -276,6 +289,7 @@ fun AbacatudoNavHost(
                                 initialDate = route.date,
                                 waterRepository = container.waterRepository,
                                 mealTemplateRepository = container.mealTemplateRepository,
+                                workoutRepository = container.workoutRepository,
                             )
                         }
                     },
@@ -290,6 +304,14 @@ fun AbacatudoNavHost(
                     },
                     onOpenMealPlans = { date ->
                         navController.navigate(Screen.Cardapios(targetDate = date))
+                    },
+                    onOpenWorkoutAgenda = { date, openCheckin ->
+                        navController.navigate(
+                            Screen.AgendaTreino(
+                                initialDate = date,
+                                openCheckinOnStart = openCheckin,
+                            ),
+                        )
                     },
                     onOpenSmartEntry = { date, mealType, mode ->
                         navController.navigate(
@@ -316,6 +338,26 @@ fun AbacatudoNavHost(
                             ),
                         )
                     },
+                )
+            }
+
+            composable<Screen.AgendaTreino> { backStackEntry ->
+                val route = backStackEntry.toRoute<Screen.AgendaTreino>()
+                val viewModel: AgendaTreinoViewModel = viewModel(
+                    factory = viewModelFactory {
+                        initializer {
+                            AgendaTreinoViewModel(
+                                workoutRepository = container.workoutRepository,
+                                initialDate = route.initialDate,
+                            )
+                        }
+                    },
+                )
+                AgendaTreinoScreen(
+                    viewModel = viewModel,
+                    imageCompressor = container.imageCompressor,
+                    openCheckinOnStart = route.openCheckinOnStart,
+                    onBack = { navController.popBackStack() },
                 )
             }
 
@@ -383,6 +425,7 @@ fun AbacatudoNavHost(
                                 socialRepository = container.socialRepository,
                                 syncCoordinator = container.socialSyncCoordinator,
                                 realtimeClient = container.supabaseRealtimeClient,
+                                workoutRepository = container.workoutRepository,
                             )
                         }
                     },
@@ -404,6 +447,7 @@ fun AbacatudoNavHost(
                                 profileRepository = container.profileRepository,
                                 waterRepository = container.waterRepository,
                                 bodyMetricsRepository = container.bodyMetricsRepository,
+                                workoutRepository = container.workoutRepository,
                             )
                         }
                     },
@@ -417,6 +461,9 @@ fun AbacatudoNavHost(
                             }
                             launchSingleTop = true
                         }
+                    },
+                    onOpenWorkoutAgenda = {
+                        navController.navigate(Screen.AgendaTreino())
                     },
                 )
             }

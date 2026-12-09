@@ -14,6 +14,7 @@ import com.abacatudo.receitas.data.local.dao.RecipeDao
 import com.abacatudo.receitas.data.local.dao.SocialDao
 import com.abacatudo.receitas.data.local.dao.UserProfileDao
 import com.abacatudo.receitas.data.local.dao.WaterLogDao
+import com.abacatudo.receitas.data.local.dao.WorkoutDao
 import com.abacatudo.receitas.data.local.entity.BlockedUserCacheEntity
 import com.abacatudo.receitas.data.local.entity.BodyMetricEntity
 import com.abacatudo.receitas.data.local.entity.FoodItemEntity
@@ -21,6 +22,7 @@ import com.abacatudo.receitas.data.local.entity.FriendshipCacheEntity
 import com.abacatudo.receitas.data.local.entity.FriendshipRequestCacheEntity
 import com.abacatudo.receitas.data.local.entity.GoalHistoryEntity
 import com.abacatudo.receitas.data.local.entity.GroupCacheEntity
+import com.abacatudo.receitas.data.local.entity.GroupChallengeEntity
 import com.abacatudo.receitas.data.local.entity.GroupInviteCacheEntity
 import com.abacatudo.receitas.data.local.entity.GroupMemberCacheEntity
 import com.abacatudo.receitas.data.local.entity.MealLogEntryEntity
@@ -35,6 +37,14 @@ import com.abacatudo.receitas.data.local.entity.SocialProfileCacheEntity
 import com.abacatudo.receitas.data.local.entity.UserInviteCacheEntity
 import com.abacatudo.receitas.data.local.entity.UserProfileEntity
 import com.abacatudo.receitas.data.local.entity.WaterLogEntity
+import com.abacatudo.receitas.data.local.entity.WorkoutCheckinEntity
+import com.abacatudo.receitas.data.local.entity.WorkoutCheckinGroupEntity
+import com.abacatudo.receitas.data.local.entity.WorkoutMeetupEntity
+import com.abacatudo.receitas.data.local.entity.WorkoutMeetupRsvpEntity
+import com.abacatudo.receitas.data.local.entity.WorkoutNudgeEntity
+import com.abacatudo.receitas.data.local.entity.WorkoutScheduleEntity
+import com.abacatudo.receitas.data.local.entity.WorkoutScheduleOverrideEntity
+import com.abacatudo.receitas.data.local.entity.WorkoutSyncQueueEntity
 
 /** Banco de dados local Room do Abacatudo Receitas. */
 @Database(
@@ -60,8 +70,17 @@ import com.abacatudo.receitas.data.local.entity.WaterLogEntity
         SharedResultCacheEntity::class,
         SocialNotificationCacheEntity::class,
         PendingResultSyncEntity::class,
+        WorkoutScheduleEntity::class,
+        WorkoutScheduleOverrideEntity::class,
+        WorkoutCheckinEntity::class,
+        WorkoutCheckinGroupEntity::class,
+        GroupChallengeEntity::class,
+        WorkoutMeetupEntity::class,
+        WorkoutMeetupRsvpEntity::class,
+        WorkoutNudgeEntity::class,
+        WorkoutSyncQueueEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -75,6 +94,7 @@ abstract class AbacatudoDatabase : RoomDatabase() {
     abstract fun bodyMetricDao(): BodyMetricDao
     abstract fun mealTemplateDao(): MealTemplateDao
     abstract fun socialDao(): SocialDao
+    abstract fun workoutDao(): WorkoutDao
 
     companion object {
         private const val DATABASE_NAME = "abacatudo_receitas.db"
@@ -88,6 +108,7 @@ abstract class AbacatudoDatabase : RoomDatabase() {
                 .addMigrations(
                     DatabaseMigrations.MIGRATION_1_2,
                     DatabaseMigrations.MIGRATION_2_3,
+                    DatabaseMigrations.MIGRATION_3_4,
                 )
                 .build()
     }

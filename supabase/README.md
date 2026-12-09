@@ -2,7 +2,8 @@
 
 Este diretório contém a migration SQL completa usada pela aba **Amigos** do aplicativo Android:
 
-- **Migration principal:** [20261208200000_friends_and_groups.sql](migrations/20261208200000_friends_and_groups.sql)
+- **Migration principal (Amigos & Grupos):** [20261208200000_friends_and_groups.sql](migrations/20261208200000_friends_and_groups.sql)
+- **Migration aditiva (Agenda de Treinos & Check-in por Foto):** [20261209120000_gym_agenda_checkins.sql](migrations/20261209120000_gym_agenda_checkins.sql) — executar **após** a migration principal no **SQL Editor** do Supabase (ou via `npx supabase db push`).
 
 ## Como ativar em um projeto Supabase
 

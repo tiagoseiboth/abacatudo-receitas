@@ -237,6 +237,14 @@ class SupabaseRealtimeClient(
             "group_members",
             "group_invites",
             "notifications",
+            "workout_schedules",
+            "workout_schedule_overrides",
+            "workout_checkins",
+            "workout_checkin_groups",
+            "group_challenges",
+            "workout_meetups",
+            "workout_meetup_rsvps",
+            "workout_nudges",
         )
 
         fun defaultWebSocketClient(): OkHttpClient = OkHttpClient.Builder()

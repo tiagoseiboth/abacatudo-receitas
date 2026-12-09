@@ -58,8 +58,8 @@ android {
     applicationId = "com.abacatudo.receitas"
     minSdk = 26
     targetSdk = 37
-    versionCode = 9
-    versionName = "2.2.1"
+    versionCode = 10
+    versionName = "2.3.0"
     buildConfigField("String", "DEFAULT_GEMINI_API_KEY", "\"$defaultGeminiApiKey\"")
     buildConfigField("String", "GITHUB_REPO_OWNER", "\"tiagoseiboth\"")
     buildConfigField("String", "GITHUB_REPO_NAME", "\"abacatudo-receitas\"")

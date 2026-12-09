@@ -1658,18 +1658,31 @@ private fun NotificationPrefsModal(
     var groupJoin by remember { mutableStateOf(prefs.groupMemberJoined) }
     var friendRes by remember { mutableStateOf(prefs.friendResult) }
     var rankChg by remember { mutableStateOf(prefs.rankingChanged) }
+    var workoutChk by remember { mutableStateOf(prefs.workoutCheckin) }
+    var workoutNd by remember { mutableStateOf(prefs.workoutNudge) }
+    var meetupInv by remember { mutableStateOf(prefs.meetupInvite) }
+    var meetupResp by remember { mutableStateOf(prefs.meetupResponse) }
+    var challengeCr by remember { mutableStateOf(prefs.challengeCreated) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Configurar notificações") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 ConsentSwitchRow(SocialNotificationType.FRIEND_REQUEST.labelPtBr, friendReq) { friendReq = it }
                 ConsentSwitchRow(SocialNotificationType.FRIEND_ACCEPTED.labelPtBr, friendAcc) { friendAcc = it }
                 ConsentSwitchRow(SocialNotificationType.GROUP_INVITE.labelPtBr, groupInv) { groupInv = it }
                 ConsentSwitchRow(SocialNotificationType.GROUP_MEMBER_JOINED.labelPtBr, groupJoin) { groupJoin = it }
                 ConsentSwitchRow(SocialNotificationType.FRIEND_RESULT.labelPtBr, friendRes) { friendRes = it }
                 ConsentSwitchRow(SocialNotificationType.RANKING_CHANGED.labelPtBr, rankChg) { rankChg = it }
+                ConsentSwitchRow(SocialNotificationType.WORKOUT_CHECKIN.labelPtBr, workoutChk) { workoutChk = it }
+                ConsentSwitchRow(SocialNotificationType.WORKOUT_NUDGE.labelPtBr, workoutNd) { workoutNd = it }
+                ConsentSwitchRow(SocialNotificationType.MEETUP_INVITE.labelPtBr, meetupInv) { meetupInv = it }
+                ConsentSwitchRow(SocialNotificationType.MEETUP_RESPONSE.labelPtBr, meetupResp) { meetupResp = it }
+                ConsentSwitchRow(SocialNotificationType.CHALLENGE_CREATED.labelPtBr, challengeCr) { challengeCr = it }
             }
         },
         confirmButton = {
@@ -1683,6 +1696,11 @@ private fun NotificationPrefsModal(
                             groupMemberJoined = groupJoin,
                             friendResult = friendRes,
                             rankingChanged = rankChg,
+                            workoutCheckin = workoutChk,
+                            workoutNudge = workoutNd,
+                            meetupInvite = meetupInv,
+                            meetupResponse = meetupResp,
+                            challengeCreated = challengeCr,
                         ),
                     )
                 },

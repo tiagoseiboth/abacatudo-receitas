@@ -40,7 +40,12 @@ enum class SocialNotificationType(val rawValue: String, val labelPtBr: String) {
     GROUP_INVITE("group_invite", "Convite para grupo"),
     GROUP_MEMBER_JOINED("group_member_joined", "Novo participante no grupo"),
     FRIEND_RESULT("friend_result", "Novo resultado registrado por amigo"),
-    RANKING_CHANGED("ranking_changed", "Alteração no ranking do grupo");
+    RANKING_CHANGED("ranking_changed", "Alteração no ranking do grupo"),
+    WORKOUT_CHECKIN("workout_checkin", "Novo check-in de treino no grupo"),
+    WORKOUT_NUDGE("workout_nudge", "Cutucada amigável para treinar"),
+    MEETUP_INVITE("meetup_invite", "Convite Chamar GymBro"),
+    MEETUP_RESPONSE("meetup_response", "Confirmação em treino junto"),
+    CHALLENGE_CREATED("challenge_created", "Novo desafio no grupo");
 
     companion object {
         fun fromRaw(raw: String?): SocialNotificationType? =
@@ -101,6 +106,11 @@ data class NotificationPreferences(
     val groupMemberJoined: Boolean = true,
     val friendResult: Boolean = true,
     val rankingChanged: Boolean = true,
+    val workoutCheckin: Boolean = true,
+    val workoutNudge: Boolean = true,
+    val meetupInvite: Boolean = true,
+    val meetupResponse: Boolean = true,
+    val challengeCreated: Boolean = true,
 ) {
     fun isEnabled(type: SocialNotificationType): Boolean = when (type) {
         SocialNotificationType.FRIEND_REQUEST -> friendRequest
@@ -109,6 +119,11 @@ data class NotificationPreferences(
         SocialNotificationType.GROUP_MEMBER_JOINED -> groupMemberJoined
         SocialNotificationType.FRIEND_RESULT -> friendResult
         SocialNotificationType.RANKING_CHANGED -> rankingChanged
+        SocialNotificationType.WORKOUT_CHECKIN -> workoutCheckin
+        SocialNotificationType.WORKOUT_NUDGE -> workoutNudge
+        SocialNotificationType.MEETUP_INVITE -> meetupInvite
+        SocialNotificationType.MEETUP_RESPONSE -> meetupResponse
+        SocialNotificationType.CHALLENGE_CREATED -> challengeCreated
     }
 }
 

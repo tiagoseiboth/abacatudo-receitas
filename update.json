@@ -1,14 +1,17 @@
 {
-  "versionCode": 9,
-  "versionName": "2.2.1",
-  "tag": "v2.2.1",
-  "publishedAt": "2026-12-09T03:53:33Z",
-  "apkUrl": "https://github.com/tiagoseiboth/abacatudo-receitas/releases/download/v2.2.1/abacatudo-receitas-v2.2.1.apk",
-  "apkSizeBytes": 16879148,
-  "apkSha256": "a09e3f48ebe014834037effb3def82cfc66d0a73667e66fea1e8363f48f19382",
-  "releaseUrl": "https://github.com/tiagoseiboth/abacatudo-receitas/releases/tag/v2.2.1",
+  "versionCode": 10,
+  "versionName": "2.3.0",
+  "tag": "v2.3.0",
+  "publishedAt": "2026-12-09T04:57:47Z",
+  "apkUrl": "https://github.com/tiagoseiboth/abacatudo-receitas/releases/download/v2.3.0/abacatudo-receitas-v2.3.0.apk",
+  "apkSizeBytes": 17190592,
+  "apkSha256": "5c4f13bcf0e6a65a377181963336a11a769a916e49fa9eba1cf77baeec73ed3a",
+  "releaseUrl": "https://github.com/tiagoseiboth/abacatudo-receitas/releases/tag/v2.3.0",
   "changelog": [
-    "Pré-configura a conexão pública com o Supabase no APK para uso imediato da aba Amigos",
-    "Normaliza automaticamente a URL base do Supabase removendo sufixos como /rest/v1/"
+    "Nova Agenda de Treinos com calendário visual e check-in por foto (≤ 300 KB, sem GPS EXIF)",
+    "Selos transparentes de check-in (Ao vivo, Galeria, Retroativo) e publicação de 1 foto em múltiplos grupos",
+    "Feed de treinos, desafios com meta/prazo, ranking de constância e streak dentro dos grupos privados",
+    "Chamar GymBro (treinos juntos com RSVP) e cobrança amigável (Cutucar) com limite diário anti-spam",
+    "Lembretes locais de treino nos dias agendados e card Treino × Dieta × Evolução no Histórico"
   ]
 }

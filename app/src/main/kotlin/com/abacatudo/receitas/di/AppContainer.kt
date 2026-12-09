@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.withTransaction
 import com.abacatudo.receitas.BuildConfig
 import com.abacatudo.receitas.core.media.ImageCompressor
+import com.abacatudo.receitas.core.reminder.WorkoutReminderScheduler
 import com.abacatudo.receitas.core.social.SocialSyncCoordinator
 import com.abacatudo.receitas.core.update.AppUpdateManager
 import com.abacatudo.receitas.data.local.AbacatudoDatabase
@@ -18,6 +19,7 @@ import com.abacatudo.receitas.data.remote.OpenFoodFactsClient
 import com.abacatudo.receitas.data.remote.RecipeWebScraper
 import com.abacatudo.receitas.data.remote.SupabaseRealtimeClient
 import com.abacatudo.receitas.data.remote.SupabaseSocialClient
+import com.abacatudo.receitas.data.remote.SupabaseWorkoutClient
 import com.abacatudo.receitas.data.repository.BodyMetricsRepository
 import com.abacatudo.receitas.data.repository.DiaryRepository
 import com.abacatudo.receitas.data.repository.FoodRepository
@@ -27,6 +29,7 @@ import com.abacatudo.receitas.data.repository.ProfileRepository
 import com.abacatudo.receitas.data.repository.RecipeRepository
 import com.abacatudo.receitas.data.repository.SocialRepository
 import com.abacatudo.receitas.data.repository.WaterRepository
+import com.abacatudo.receitas.data.repository.WorkoutRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.Json
 import java.io.File
@@ -174,6 +177,34 @@ class AppContainer(context: Context) {
         json = json,
     )
 
+    val workoutReminderScheduler: WorkoutReminderScheduler = WorkoutReminderScheduler(applicationContext)
+
+    val supabaseWorkoutClient: SupabaseWorkoutClient = SupabaseWorkoutClient(
+        configProvider = { settingsDataStore.supabaseConfigFlow.first() },
+        sessionProvider = { settingsDataStore.supabaseSessionFlow.first() },
+        onSessionUpdated = { updated ->
+            settingsDataStore.saveSupabaseSession(updated)
+            supabaseRealtimeClient.updateAccessToken(updated.accessToken)
+        },
+        onSessionExpired = {
+            supabaseRealtimeClient.disconnect()
+            settingsDataStore.clearSupabaseSession()
+        },
+        isOnline = { connectivityObserver.refresh() },
+        json = json,
+    )
+
+    val workoutRepository: WorkoutRepository = WorkoutRepository(
+        workoutDao = database.workoutDao(),
+        socialDao = database.socialDao(),
+        backend = supabaseWorkoutClient,
+        sessionFlow = settingsDataStore.supabaseSessionFlow,
+        photoCacheDir = File(applicationContext.filesDir, "checkin_photos"),
+        reminderScheduler = workoutReminderScheduler,
+        isOnline = { connectivityObserver.refresh() },
+        json = json,
+    )
+
     val socialSyncCoordinator: SocialSyncCoordinator by lazy {
         SocialSyncCoordinator(
             socialDao = database.socialDao(),
@@ -184,6 +215,13 @@ class AppContainer(context: Context) {
             profileRepository = profileRepository,
             realtimeClient = supabaseRealtimeClient,
             isOnline = { connectivityObserver.refresh() },
+            onWorkoutForegroundSync = {
+                workoutRepository.flushPendingQueue()
+                workoutRepository.refreshRemoteSnapshot()
+            },
+            onWorkoutRealtimeEvent = {
+                workoutRepository.refreshRemoteSnapshot()
+            },
         )
     }
 }

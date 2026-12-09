@@ -233,4 +233,132 @@ object DatabaseMigrations {
             }
         }
     }
+
+    val MIGRATION_3_4_STATEMENTS: List<String> = listOf(
+        """
+        CREATE TABLE IF NOT EXISTS workout_schedules (
+            userId TEXT NOT NULL PRIMARY KEY,
+            plannedWeekdaysCsv TEXT NOT NULL,
+            weeklyGoal INTEGER NOT NULL,
+            reminderEnabled INTEGER NOT NULL,
+            reminderTime TEXT NOT NULL,
+            shareScheduleWithGroups INTEGER NOT NULL,
+            updatedAtIso TEXT NOT NULL
+        )
+        """.trimIndent(),
+        """
+        CREATE TABLE IF NOT EXISTS workout_schedule_overrides (
+            userId TEXT NOT NULL,
+            targetDate TEXT NOT NULL,
+            status TEXT NOT NULL,
+            updatedAtIso TEXT NOT NULL,
+            PRIMARY KEY(userId, targetDate)
+        )
+        """.trimIndent(),
+        "CREATE INDEX IF NOT EXISTS index_workout_schedule_overrides_targetDate ON workout_schedule_overrides (targetDate)",
+        """
+        CREATE TABLE IF NOT EXISTS workout_checkins (
+            id TEXT NOT NULL PRIMARY KEY,
+            userId TEXT NOT NULL,
+            workoutDate TEXT NOT NULL,
+            category TEXT NOT NULL,
+            durationMin INTEGER,
+            caption TEXT NOT NULL,
+            localPhotoPath TEXT,
+            remotePhotoPath TEXT,
+            photoSource TEXT NOT NULL,
+            exifTakenAtIso TEXT,
+            isRetroactive INTEGER NOT NULL,
+            syncStatus TEXT NOT NULL,
+            lastSyncError TEXT,
+            createdAtIso TEXT NOT NULL,
+            updatedAtIso TEXT NOT NULL
+        )
+        """.trimIndent(),
+        "CREATE INDEX IF NOT EXISTS index_workout_checkins_userId ON workout_checkins (userId)",
+        "CREATE INDEX IF NOT EXISTS index_workout_checkins_workoutDate ON workout_checkins (workoutDate)",
+        """
+        CREATE TABLE IF NOT EXISTS workout_checkin_groups (
+            checkinId TEXT NOT NULL,
+            groupId TEXT NOT NULL,
+            createdAtIso TEXT NOT NULL,
+            PRIMARY KEY(checkinId, groupId),
+            FOREIGN KEY(checkinId) REFERENCES workout_checkins(id) ON UPDATE NO ACTION ON DELETE CASCADE
+        )
+        """.trimIndent(),
+        "CREATE INDEX IF NOT EXISTS index_workout_checkin_groups_checkinId ON workout_checkin_groups (checkinId)",
+        "CREATE INDEX IF NOT EXISTS index_workout_checkin_groups_groupId ON workout_checkin_groups (groupId)",
+        """
+        CREATE TABLE IF NOT EXISTS group_challenges (
+            id TEXT NOT NULL PRIMARY KEY,
+            groupId TEXT NOT NULL,
+            createdBy TEXT NOT NULL,
+            title TEXT NOT NULL,
+            targetCount INTEGER NOT NULL,
+            countMode TEXT NOT NULL,
+            startDate TEXT NOT NULL,
+            endDate TEXT NOT NULL,
+            status TEXT NOT NULL,
+            createdAtIso TEXT NOT NULL
+        )
+        """.trimIndent(),
+        "CREATE INDEX IF NOT EXISTS index_group_challenges_groupId ON group_challenges (groupId)",
+        """
+        CREATE TABLE IF NOT EXISTS workout_meetups (
+            id TEXT NOT NULL PRIMARY KEY,
+            groupId TEXT NOT NULL,
+            creatorId TEXT NOT NULL,
+            title TEXT NOT NULL,
+            scheduledDate TEXT NOT NULL,
+            scheduledTime TEXT NOT NULL,
+            locationNote TEXT NOT NULL,
+            createdAtIso TEXT NOT NULL
+        )
+        """.trimIndent(),
+        "CREATE INDEX IF NOT EXISTS index_workout_meetups_groupId ON workout_meetups (groupId)",
+        "CREATE INDEX IF NOT EXISTS index_workout_meetups_scheduledDate ON workout_meetups (scheduledDate)",
+        """
+        CREATE TABLE IF NOT EXISTS workout_meetup_rsvps (
+            meetupId TEXT NOT NULL,
+            userId TEXT NOT NULL,
+            status TEXT NOT NULL,
+            respondedAtIso TEXT NOT NULL,
+            PRIMARY KEY(meetupId, userId),
+            FOREIGN KEY(meetupId) REFERENCES workout_meetups(id) ON UPDATE NO ACTION ON DELETE CASCADE
+        )
+        """.trimIndent(),
+        "CREATE INDEX IF NOT EXISTS index_workout_meetup_rsvps_meetupId ON workout_meetup_rsvps (meetupId)",
+        "CREATE INDEX IF NOT EXISTS index_workout_meetup_rsvps_userId ON workout_meetup_rsvps (userId)",
+        """
+        CREATE TABLE IF NOT EXISTS workout_nudges (
+            senderId TEXT NOT NULL,
+            targetUserId TEXT NOT NULL,
+            groupId TEXT NOT NULL,
+            nudgeDate TEXT NOT NULL,
+            createdAtIso TEXT NOT NULL,
+            PRIMARY KEY(senderId, targetUserId, groupId, nudgeDate)
+        )
+        """.trimIndent(),
+        "CREATE INDEX IF NOT EXISTS index_workout_nudges_groupId ON workout_nudges (groupId)",
+        """
+        CREATE TABLE IF NOT EXISTS workout_sync_queue (
+            opKey TEXT NOT NULL PRIMARY KEY,
+            opType TEXT NOT NULL,
+            entityId TEXT NOT NULL,
+            payloadJson TEXT NOT NULL,
+            queuedAtEpochMs INTEGER NOT NULL,
+            attemptCount INTEGER NOT NULL,
+            lastError TEXT
+        )
+        """.trimIndent(),
+        "CREATE INDEX IF NOT EXISTS index_workout_sync_queue_queuedAtEpochMs ON workout_sync_queue (queuedAtEpochMs)",
+    )
+
+    val MIGRATION_3_4: Migration = object : Migration(3, 4) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            MIGRATION_3_4_STATEMENTS.forEach { sql ->
+                db.execSQL(sql)
+            }
+        }
+    }
 }

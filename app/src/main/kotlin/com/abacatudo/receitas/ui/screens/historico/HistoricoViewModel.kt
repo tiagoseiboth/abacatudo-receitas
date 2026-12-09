@@ -7,10 +7,13 @@ import com.abacatudo.receitas.data.repository.BodyMetricsRepository
 import com.abacatudo.receitas.data.repository.DiaryRepository
 import com.abacatudo.receitas.data.repository.ProfileRepository
 import com.abacatudo.receitas.data.repository.WaterRepository
+import com.abacatudo.receitas.data.repository.WorkoutRepository
 import com.abacatudo.receitas.domain.calculator.GoalHistoryResolver
 import com.abacatudo.receitas.domain.calculator.WaterGoalCalculator
 import com.abacatudo.receitas.domain.calculator.WeightRecalcPolicy
+import com.abacatudo.receitas.domain.calculator.WorkoutCorrelationCalculator
 import com.abacatudo.receitas.domain.model.DailyGoal
+import com.abacatudo.receitas.domain.model.WorkoutDietCorrelation
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -77,6 +80,7 @@ data class HistoricoUiState(
     val weightDeltaKg: Double? = null,
     val bodyFatDeltaPercent: Double? = null,
     val recalcSuggestion: WeightRecalcSuggestion? = null,
+    val workoutCorrelation: WorkoutDietCorrelation? = null,
     val todayDate: String = LocalDate.now().toString(),
     val feedbackMessage: String? = null,
     val validationError: String? = null,
@@ -90,6 +94,7 @@ class HistoricoViewModel(
     private val todayProvider: () -> LocalDate = { LocalDate.now() },
     private val waterRepository: WaterRepository? = null,
     private val bodyMetricsRepository: BodyMetricsRepository? = null,
+    private val workoutRepository: WorkoutRepository? = null,
 ) : ViewModel() {
 
     private val _selectedPeriod = MutableStateFlow(HistoryPeriod.SEVEN_DAYS)
@@ -151,9 +156,10 @@ class HistoricoViewModel(
         ) { profile, goalHistory, bodyRange, allBody ->
             ProfileAndBodySnapshot(profile, goalHistory, bodyRange, allBody)
         }
+        val workoutAgendaFlow = workoutRepository?.observePersonalAgenda() ?: flowOf(null)
 
         viewModelScope.launch {
-            combine(diaryAndWaterFlow, profileAndBodyFlow) { (period, entries, waterByDate), pb ->
+            combine(diaryAndWaterFlow, profileAndBodyFlow, workoutAgendaFlow) { (period, entries, waterByDate), pb, workoutAgenda ->
                 val profile = pb.profile
                 val goalHistory = pb.goalHistory
                 val today = todayProvider()
@@ -249,6 +255,28 @@ class HistoricoViewModel(
                 } else {
                     null
                 }
+                val workoutCorrelation = workoutAgenda?.let { agenda ->
+                    val goalSnapshots = goalHistory.map {
+                        com.abacatudo.receitas.data.local.entity.GoalHistoryEntity(
+                            effectiveDate = it.effectiveDate,
+                            calorieGoal = it.goal.calorieGoal,
+                            proteinGoalG = it.goal.proteinGoalG,
+                            carbsGoalG = it.goal.carbsGoalG,
+                            fatGoalG = it.goal.fatGoalG,
+                        )
+                    }
+                    WorkoutCorrelationCalculator.calculate(
+                        startDate = start,
+                        endDate = today,
+                        mealEntries = entries,
+                        waterTotalsByDate = waterByDate,
+                        goalHistory = goalSnapshots,
+                        fallbackGoal = fallbackGoal,
+                        checkinDates = agenda.checkins.map { it.workoutDate }.toSet(),
+                        weeklyGoal = agenda.schedule.weeklyGoal,
+                        bodyMetrics = pb.allBody,
+                    )
+                }
 
                 HistoricoUiState(
                     isLoading = false,
@@ -270,6 +298,7 @@ class HistoricoViewModel(
                     bodyMetricsForList = listBody,
                     weightDeltaKg = weightDelta,
                     bodyFatDeltaPercent = fatDelta,
+                    workoutCorrelation = workoutCorrelation,
                     todayDate = today.toString(),
                 )
             }.collectLatest { nextState ->

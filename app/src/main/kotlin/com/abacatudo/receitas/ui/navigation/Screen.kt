@@ -14,6 +14,12 @@ sealed interface Screen {
     data class Hoje(val date: String? = null) : Screen
 
     @Serializable
+    data class AgendaTreino(
+        val initialDate: String? = null,
+        val openCheckinOnStart: Boolean = false,
+    ) : Screen
+
+    @Serializable
     data object Receitas : Screen
 
     @Serializable

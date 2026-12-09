@@ -58,6 +58,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.abacatudo.receitas.ui.components.BodyMetricsSection
+import com.abacatudo.receitas.ui.components.WorkoutCorrelationCard
 import com.abacatudo.receitas.ui.theme.LocalAbacatudoColors
 import java.text.NumberFormat
 import java.util.Locale
@@ -67,6 +68,7 @@ import java.util.Locale
 fun HistoricoScreen(
     viewModel: HistoricoViewModel,
     onDayClick: (String) -> Unit,
+    onOpenWorkoutAgenda: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -161,6 +163,16 @@ fun HistoricoScreen(
                     },
                     onDeleteMetric = viewModel::deleteBodyMetric,
                 )
+            }
+
+            state.workoutCorrelation?.let { correlation ->
+                item(key = "workout_correlation_card") {
+                    WorkoutCorrelationCard(
+                        correlation = correlation,
+                        periodLabel = state.selectedPeriod.labelPtBr,
+                        onOpenAgendaClick = onOpenWorkoutAgenda,
+                    )
+                }
             }
 
             item(key = "days_header") {

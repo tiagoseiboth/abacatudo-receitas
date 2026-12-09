@@ -46,6 +46,8 @@ class SocialSyncCoordinator(
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val todayProvider: () -> LocalDate = { LocalDate.now() },
     private val debounceMs: Long = 1_500L,
+    private val onWorkoutForegroundSync: (suspend () -> Unit)? = null,
+    private val onWorkoutRealtimeEvent: (suspend () -> Unit)? = null,
 ) {
 
     private val syncMutex = Mutex()
@@ -63,6 +65,7 @@ class SocialSyncCoordinator(
                     debouncedRealtimeJob = launch {
                         delay(REALTIME_REFRESH_DEBOUNCE_MS)
                         socialRepository.refreshSnapshot()
+                        onWorkoutRealtimeEvent?.invoke()
                     }
                 }
             }
@@ -79,6 +82,7 @@ class SocialSyncCoordinator(
             if (isOnline()) {
                 flushPendingAndSyncRecent(days = 7)
                 socialRepository.refreshSnapshot()
+                onWorkoutForegroundSync?.invoke()
             }
         }
     }
@@ -122,6 +126,7 @@ class SocialSyncCoordinator(
         }
         val syncRes = flushPendingAndSyncRecent(days = 30)
         val snapRes = socialRepository.refreshSnapshot()
+        onWorkoutForegroundSync?.invoke()
         return if (syncRes is RemoteResult.Error) syncRes else snapRes
     }
 
