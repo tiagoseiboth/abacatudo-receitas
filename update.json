@@ -1,17 +1,14 @@
 {
-  "versionCode": 8,
-  "versionName": "2.2.0",
-  "tag": "v2.2.0",
-  "publishedAt": "2026-12-08T23:46:48Z",
-  "apkUrl": "https://github.com/tiagoseiboth/abacatudo-receitas/releases/download/v2.2.0/abacatudo-receitas-v2.2.0.apk",
-  "apkSizeBytes": 16879152,
-  "apkSha256": "806f91594d09fb5a6c4f645be3b65eba3647c6b5adbabbb917d9197364c9597e",
-  "releaseUrl": "https://github.com/tiagoseiboth/abacatudo-receitas/releases/tag/v2.2.0",
+  "versionCode": 9,
+  "versionName": "2.2.1",
+  "tag": "v2.2.1",
+  "publishedAt": "2026-12-09T03:53:33Z",
+  "apkUrl": "https://github.com/tiagoseiboth/abacatudo-receitas/releases/download/v2.2.1/abacatudo-receitas-v2.2.1.apk",
+  "apkSizeBytes": 16879148,
+  "apkSha256": "a09e3f48ebe014834037effb3def82cfc66d0a73667e66fea1e8363f48f19382",
+  "releaseUrl": "https://github.com/tiagoseiboth/abacatudo-receitas/releases/tag/v2.2.1",
   "changelog": [
-    "Nova aba Amigos com acompanhamento social e grupos privados via Supabase",
-    "Adição de amigos por código exclusivo (com prévia e confirmação) e por e-mail sem expor dados privados",
-    "Grupos privados com código de entrada, convites, permissões de administrador e remoção/saída segura",
-    "Dashboard comparativo com gráficos nativos e ranking por período (diário, semanal, mensal e histórico)",
-    "Sincronização automática offline-first (Room v3), Realtime via WebSocket, notificações configuráveis e controles de privacidade"
+    "Pré-configura a conexão pública com o Supabase no APK para uso imediato da aba Amigos",
+    "Normaliza automaticamente a URL base do Supabase removendo sufixos como /rest/v1/"
   ]
 }

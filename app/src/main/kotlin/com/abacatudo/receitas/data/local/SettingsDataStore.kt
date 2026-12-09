@@ -43,6 +43,20 @@ data class SupabaseRuntimeConfig(
         get() = url.isNotBlank() && anonKey.isNotBlank()
 }
 
+/** Normaliza a URL base do projeto Supabase, removendo barra final e sufixos de endpoint (`/rest/v1`, `/auth/v1`, etc.). */
+fun normalizeSupabaseProjectUrl(raw: String): String {
+    var cleaned = raw.trim().trimEnd('/')
+    val lower = cleaned.lowercase()
+    val suffixes = listOf("/rest/v1", "/auth/v1", "/storage/v1", "/realtime/v1", "/functions/v1")
+    for (suffix in suffixes) {
+        if (lower.endsWith(suffix)) {
+            cleaned = cleaned.dropLast(suffix.length).trimEnd('/')
+            break
+        }
+    }
+    return cleaned
+}
+
 private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(
     name = "abacatudo_settings",
 )
@@ -101,13 +115,13 @@ class SettingsDataStore(
         }
         if (overrideUrl.isNotBlank() && overrideKey.isNotBlank()) {
             SupabaseRuntimeConfig(
-                url = overrideUrl.trimEnd('/'),
+                url = normalizeSupabaseProjectUrl(overrideUrl),
                 anonKey = overrideKey,
                 isFromBuildConfig = false,
             )
         } else {
             SupabaseRuntimeConfig(
-                url = BuildConfig.SUPABASE_URL.trim().trimEnd('/'),
+                url = normalizeSupabaseProjectUrl(BuildConfig.SUPABASE_URL),
                 anonKey = BuildConfig.SUPABASE_ANON_KEY.trim(),
                 isFromBuildConfig = true,
             )
@@ -168,7 +182,7 @@ class SettingsDataStore(
     }
 
     suspend fun saveSupabaseConfigOverride(url: String, anonKey: String) {
-        val cleanUrl = url.trim().trimEnd('/')
+        val cleanUrl = normalizeSupabaseProjectUrl(url)
         val cleanKey = anonKey.trim()
         dataStore.edit { preferences ->
             if (cleanUrl.isBlank() || cleanKey.isBlank()) {

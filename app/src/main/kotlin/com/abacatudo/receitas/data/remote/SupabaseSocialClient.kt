@@ -2,6 +2,7 @@ package com.abacatudo.receitas.data.remote
 
 import com.abacatudo.receitas.data.local.StoredSupabaseSession
 import com.abacatudo.receitas.data.local.SupabaseRuntimeConfig
+import com.abacatudo.receitas.data.local.normalizeSupabaseProjectUrl
 import com.abacatudo.receitas.domain.model.EmailInviteOutcome
 import com.abacatudo.receitas.domain.model.EmailInviteResult
 import com.abacatudo.receitas.domain.model.GroupRole
@@ -765,10 +766,11 @@ class SupabaseSocialClient(
 
     private suspend fun validateConfig(): SupabaseRuntimeConfig? {
         val raw = configProvider()
-        if (!raw.isConfigured) return null
-        val parsed = raw.url.toHttpUrlOrNull() ?: return null
+        val normalizedUrl = normalizeSupabaseProjectUrl(raw.url)
+        if (normalizedUrl.isBlank() || raw.anonKey.isBlank()) return null
+        val parsed = normalizedUrl.toHttpUrlOrNull() ?: return null
         if (requireHttps && !parsed.isHttps) return null
-        return raw.copy(url = raw.url.trimEnd('/'))
+        return raw.copy(url = normalizedUrl)
     }
 
     private fun executeCallAsText(request: Request): RemoteResult<String> = executeCallRaw(request).toResult()

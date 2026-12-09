@@ -2,6 +2,7 @@ package com.abacatudo.receitas.data.remote
 
 import com.abacatudo.receitas.data.local.StoredSupabaseSession
 import com.abacatudo.receitas.data.local.SupabaseRuntimeConfig
+import com.abacatudo.receitas.data.local.normalizeSupabaseProjectUrl
 import com.abacatudo.receitas.domain.model.EmailInviteOutcome
 import com.abacatudo.receitas.domain.model.InviteRelationshipState
 import com.abacatudo.receitas.domain.model.SharedDailyResult
@@ -177,5 +178,52 @@ class SupabaseSocialClientTest {
         assertEquals("/storage/v1/object/avatars/users/u-1.jpg", req.path)
         assertEquals("true", req.getHeader("x-upsert"))
         assertEquals("Bearer user-jwt-1", req.getHeader("Authorization"))
+    }
+
+    @Test
+    fun `signIn strips trailing rest v1 suffix from configured project url`() = runTest {
+        assertEquals(
+            "https://wjcankdbbbmjggttctsa.supabase.co",
+            normalizeSupabaseProjectUrl("https://wjcankdbbbmjggttctsa.supabase.co/rest/v1/"),
+        )
+        assertEquals(
+            "https://wjcankdbbbmjggttctsa.supabase.co",
+            normalizeSupabaseProjectUrl("  https://wjcankdbbbmjggttctsa.supabase.co/Auth/V1  "),
+        )
+
+        mockWebServer.enqueue(
+            MockResponse().setResponseCode(200).setBody(
+                """
+                {
+                  "access_token": "jwt-norm",
+                  "refresh_token": "ref-norm",
+                  "expires_in": 3600,
+                  "user": { "id": "u-norm", "email": "ana@teste.com" }
+                }
+                """.trimIndent(),
+            ),
+        )
+        val okHttp = OkHttpClient.Builder()
+            .connectTimeout(2, TimeUnit.SECONDS)
+            .readTimeout(2, TimeUnit.SECONDS)
+            .build()
+        val suffixedClient = SupabaseSocialClient(
+            configProvider = {
+                SupabaseRuntimeConfig(
+                    url = "${mockWebServer.url("/").toString().trimEnd('/')}/rest/v1/",
+                    anonKey = "sb_publishable_abc123",
+                    isFromBuildConfig = true,
+                )
+            },
+            sessionProvider = { null },
+            okHttpClient = okHttp,
+            requireHttps = false,
+        )
+
+        val res = suffixedClient.signIn("ana@teste.com", "segredo123")
+        assertTrue(res is RemoteResult.Success)
+        val req = mockWebServer.takeRequest()
+        assertEquals("/auth/v1/token?grant_type=password", req.path)
+        assertEquals("sb_publishable_abc123", req.getHeader("apikey"))
     }
 }

@@ -19,15 +19,22 @@ val defaultGeminiApiKey = localProperties
   .replace("\\", "\\\\")
   .replace("\"", "\\\"")
 
+val defaultSupabaseUrl = "https://wjcankdbbbmjggttctsa.supabase.co"
+val defaultSupabasePublishableKey = "sb_publishable_6Uw6NUIAGDqewtsFrvIp0g_p3knL2XR"
+
 val supabaseUrl = localProperties
   .getProperty("SUPABASE_URL", "")
   .trim()
+  .ifEmpty { defaultSupabaseUrl }
+  .trimEnd('/')
+  .replace(Regex("(?i)/(rest|auth|storage|realtime|functions)/v1$"), "")
   .replace("\\", "\\\\")
   .replace("\"", "\\\"")
 
 val supabaseAnonKey = (
   localProperties.getProperty("SUPABASE_ANON_KEY", "").trim()
     .ifEmpty { localProperties.getProperty("SUPABASE_PUBLISHABLE_KEY", "").trim() }
+    .ifEmpty { defaultSupabasePublishableKey }
   )
   .replace("\\", "\\\\")
   .replace("\"", "\\\"")
@@ -51,8 +58,8 @@ android {
     applicationId = "com.abacatudo.receitas"
     minSdk = 26
     targetSdk = 37
-    versionCode = 8
-    versionName = "2.2.0"
+    versionCode = 9
+    versionName = "2.2.1"
     buildConfigField("String", "DEFAULT_GEMINI_API_KEY", "\"$defaultGeminiApiKey\"")
     buildConfigField("String", "GITHUB_REPO_OWNER", "\"tiagoseiboth\"")
     buildConfigField("String", "GITHUB_REPO_NAME", "\"abacatudo-receitas\"")

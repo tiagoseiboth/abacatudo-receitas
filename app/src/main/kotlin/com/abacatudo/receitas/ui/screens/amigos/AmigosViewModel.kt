@@ -3,6 +3,7 @@ package com.abacatudo.receitas.ui.screens.amigos
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.abacatudo.receitas.core.social.SocialSyncCoordinator
+import com.abacatudo.receitas.data.local.normalizeSupabaseProjectUrl
 import com.abacatudo.receitas.data.remote.RealtimeConnectionState
 import com.abacatudo.receitas.data.remote.RemoteResult
 import com.abacatudo.receitas.data.remote.SupabaseRealtimeClient
@@ -162,7 +163,7 @@ class AmigosViewModel(
     }
 
     fun saveSupabaseConfig() {
-        val url = _uiState.value.supabaseUrlInput.trim().trimEnd('/')
+        val url = normalizeSupabaseProjectUrl(_uiState.value.supabaseUrlInput)
         val key = _uiState.value.supabaseAnonKeyInput.trim()
         if (!url.startsWith("https://")) {
             _uiState.update { it.copy(errorMessage = "Informe a URL do projeto Supabase começando com https://") }
