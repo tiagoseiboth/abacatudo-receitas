@@ -135,6 +135,7 @@ data class PrivacyConsentSettings(
     val shareWater: Boolean = true,
     val shareBodyMetrics: Boolean = false,
     val shareActivityStatus: Boolean = true,
+    val shareMeals: Boolean = true,
 )
 
 /** Perfil social do usuário autenticado ou de um participante autorizado. */
@@ -173,6 +174,7 @@ data class FriendSummary(
     val latestResult: SharedDailyResult? = null,
     val activeStreakDays: Int = 0,
     val loggedDaysLast7: Int = 0,
+    val recentResults: List<SharedDailyResult> = emptyList(),
 )
 
 /** Solicitação de amizade pendente (recebida ou enviada). */
@@ -239,6 +241,21 @@ data class GroupInviteItem(
     val createdAtIso: String,
 )
 
+/** Item individual de refeição diária compartilhada com amigos/grupos. */
+@Serializable
+data class SharedMealItem(
+    val mealType: MealType,
+    val entryType: LogEntryType = LogEntryType.FOOD,
+    val title: String,
+    val quantityLabel: String = "",
+    val kcal: Int? = null,
+    val proteinG: Double? = null,
+    val carbsG: Double? = null,
+    val fatG: Double? = null,
+    val fiberG: Double? = null,
+    val loggedAtEpochMs: Long = 0L,
+)
+
 /** Resultado diário real compartilhado por um participante (sem valores fictícios). */
 data class SharedDailyResult(
     val userId: String,
@@ -262,6 +279,14 @@ data class SharedDailyResult(
     val goalsMetCount: Int = 0,
     val goalsEvaluatedCount: Int = 0,
     val updatedAtEpochMs: Long = 0L,
+    val meals: List<SharedMealItem> = emptyList(),
+)
+
+/** Resumo diário com refeições compartilhadas de um participante (você ou amigo) para a aba Amigos. */
+data class FriendDailyMealsItem(
+    val profile: SocialProfile,
+    val isMe: Boolean,
+    val result: SharedDailyResult,
 )
 
 /** Linha consolidada de participante no dashboard comparativo e ranking do grupo. */

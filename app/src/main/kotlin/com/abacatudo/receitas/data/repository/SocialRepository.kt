@@ -24,6 +24,7 @@ import com.abacatudo.receitas.data.remote.SupabaseRealtimeClient
 import com.abacatudo.receitas.domain.calculator.GroupRankingCalculator
 import com.abacatudo.receitas.domain.model.BlockedUserItem
 import com.abacatudo.receitas.domain.model.EmailInviteResult
+import com.abacatudo.receitas.domain.model.FriendDailyMealsItem
 import com.abacatudo.receitas.domain.model.FriendSummary
 import com.abacatudo.receitas.domain.model.FriendshipRequestItem
 import com.abacatudo.receitas.domain.model.GroupInviteItem
@@ -34,6 +35,7 @@ import com.abacatudo.receitas.domain.model.InviteCodePreview
 import com.abacatudo.receitas.domain.model.NotificationPreferences
 import com.abacatudo.receitas.domain.model.PrivacyConsentSettings
 import com.abacatudo.receitas.domain.model.SharedDailyResult
+import com.abacatudo.receitas.domain.model.SharedMealItem
 import com.abacatudo.receitas.domain.model.SocialNotificationItem
 import com.abacatudo.receitas.domain.model.SocialNotificationType
 import com.abacatudo.receitas.domain.model.SocialProfile
@@ -65,6 +67,7 @@ data class SocialDashboardData(
     val incomingGroupInvites: List<GroupInviteItem>,
     val notifications: List<SocialNotificationItem>,
     val pendingSyncCount: Int,
+    val mealFeedEntries: List<FriendDailyMealsItem> = emptyList(),
 ) {
     val unreadNotificationsCount: Int
         get() = notifications.count { !it.isRead }
@@ -171,7 +174,7 @@ class SocialRepository(
             val todayStr = today.toString()
 
             val resultsByUser = sec.sharedResults
-                .map { it.toDomain() }
+                .map { it.toDomain(json) }
                 .groupBy { it.userId }
 
             val friends = core.friendships.map { friendship ->
@@ -191,8 +194,38 @@ class SocialRepository(
                     latestResult = latest,
                     activeStreakDays = streak,
                     loggedDaysLast7 = loggedLast7,
+                    recentResults = userResults.sortedByDescending { it.resultDate }.take(30),
                 )
             }.sortedBy { it.profile.displayName.lowercase() }
+
+            val friendIds = core.friendships.map { it.friendUserId }.toSet()
+            val mealFeedEntries = resultsByUser
+                .asSequence()
+                .filter { (userId, _) -> userId == myUid || userId in friendIds }
+                .flatMap { (userId, userResults) ->
+                    val profile = profileMap[userId] ?: SocialProfile(
+                        userId = userId,
+                        displayName = if (userId == myUid) "Você" else "Participante",
+                    )
+                    if (!profile.consent.shareResultsEnabled || !profile.consent.shareMeals) {
+                        emptySequence()
+                    } else {
+                        userResults.asSequence()
+                            .filter { it.resultDate <= todayStr && it.meals.isNotEmpty() }
+                            .map { res ->
+                                FriendDailyMealsItem(
+                                    profile = profile,
+                                    isMe = userId == myUid,
+                                    result = res,
+                                )
+                            }
+                    }
+                }
+                .sortedWith(
+                    compareByDescending<FriendDailyMealsItem> { it.result.resultDate }
+                        .thenByDescending { it.result.updatedAtEpochMs },
+                )
+                .toList()
 
             val pendingRequests = sec.friendReqs.filter { it.status == "pending" }.map { req ->
                 val isIncoming = req.receiverId == myUid
@@ -239,6 +272,7 @@ class SocialRepository(
                     },
                 notifications = notifications.mapNotNull { it.toDomain() },
                 pendingSyncCount = pendingSync,
+                mealFeedEntries = mealFeedEntries,
             )
         }
     }
@@ -277,7 +311,7 @@ class SocialRepository(
 
             val groupResults = allResults
                 .filter { it.userId in memberIds }
-                .map { it.toDomain() }
+                .map { it.toDomain(json) }
 
             val friendsNotInGroup = bundle.friendships
                 .mapNotNull { fr -> profileMap[fr.friendUserId] }
@@ -579,7 +613,7 @@ class SocialRepository(
                 is RemoteResult.Success -> {
                     val saved = res.data
                     if (saved != null) {
-                        socialDao.upsertSharedResults(listOf(saved.toCacheEntity()))
+                        socialDao.upsertSharedResults(listOf(saved.toCacheEntity(json)))
                     } else {
                         socialDao.deleteSharedResult(userId, date)
                     }
@@ -682,7 +716,7 @@ class SocialRepository(
                 createdAtIso = gi.createdAtIso,
             )
         }
-        val sharedResultEntities = snapshot.sharedResults.map { it.toCacheEntity() }
+        val sharedResultEntities = snapshot.sharedResults.map { it.toCacheEntity(json) }
         val notificationEntities = snapshot.notifications.map { n ->
             SocialNotificationCacheEntity(
                 id = n.id,
@@ -777,6 +811,7 @@ private fun SocialProfileCacheEntity.toDomain(json: Json): SocialProfile {
             shareWater = shareWater,
             shareBodyMetrics = shareBodyMetrics,
             shareActivityStatus = shareActivityStatus,
+            shareMeals = shareMeals,
         ),
         notificationPreferences = prefs,
         lastActiveAtIso = lastActiveAtIso,
@@ -799,6 +834,7 @@ private fun SocialProfile.toCacheEntity(json: Json): SocialProfileCacheEntity = 
     notificationPrefsJson = json.encodeToString(notificationPreferences),
     lastActiveAtIso = lastActiveAtIso,
     updatedAtIso = updatedAtIso,
+    shareMeals = consent.shareMeals,
 )
 
 private fun GroupCacheEntity.toDomain(): GroupSummary = GroupSummary(
@@ -816,31 +852,39 @@ private fun GroupCacheEntity.toDomain(): GroupSummary = GroupSummary(
     updatedAtIso = updatedAtIso,
 )
 
-private fun SharedResultCacheEntity.toDomain(): SharedDailyResult = SharedDailyResult(
-    userId = userId,
-    resultDate = resultDate,
-    kcalConsumed = kcalConsumed,
-    calorieGoal = calorieGoal,
-    calorieGoalMet = calorieGoalMet,
-    proteinConsumedG = proteinConsumedG,
-    proteinGoalG = proteinGoalG,
-    proteinGoalMet = proteinGoalMet,
-    carbsConsumedG = carbsConsumedG,
-    fatConsumedG = fatConsumedG,
-    fiberConsumedG = fiberConsumedG,
-    waterConsumedMl = waterConsumedMl,
-    waterGoalMl = waterGoalMl,
-    waterGoalMet = waterGoalMet,
-    mealEntryCount = mealEntryCount,
-    weightDeltaKg = weightDeltaKg,
-    bodyFatPercent = bodyFatPercent,
-    adherencePercent = adherencePercent,
-    goalsMetCount = goalsMetCount,
-    goalsEvaluatedCount = goalsEvaluatedCount,
-    updatedAtEpochMs = updatedAtEpochMs,
-)
+private fun SharedResultCacheEntity.toDomain(json: Json): SharedDailyResult {
+    val decodedMeals = if (mealsJson.isBlank() || mealsJson == "[]") {
+        emptyList()
+    } else {
+        runCatching { json.decodeFromString<List<SharedMealItem>>(mealsJson) }.getOrDefault(emptyList())
+    }
+    return SharedDailyResult(
+        userId = userId,
+        resultDate = resultDate,
+        kcalConsumed = kcalConsumed,
+        calorieGoal = calorieGoal,
+        calorieGoalMet = calorieGoalMet,
+        proteinConsumedG = proteinConsumedG,
+        proteinGoalG = proteinGoalG,
+        proteinGoalMet = proteinGoalMet,
+        carbsConsumedG = carbsConsumedG,
+        fatConsumedG = fatConsumedG,
+        fiberConsumedG = fiberConsumedG,
+        waterConsumedMl = waterConsumedMl,
+        waterGoalMl = waterGoalMl,
+        waterGoalMet = waterGoalMet,
+        mealEntryCount = mealEntryCount,
+        weightDeltaKg = weightDeltaKg,
+        bodyFatPercent = bodyFatPercent,
+        adherencePercent = adherencePercent,
+        goalsMetCount = goalsMetCount,
+        goalsEvaluatedCount = goalsEvaluatedCount,
+        updatedAtEpochMs = updatedAtEpochMs,
+        meals = decodedMeals,
+    )
+}
 
-private fun SharedDailyResult.toCacheEntity(): SharedResultCacheEntity = SharedResultCacheEntity(
+private fun SharedDailyResult.toCacheEntity(json: Json): SharedResultCacheEntity = SharedResultCacheEntity(
     userId = userId,
     resultDate = resultDate,
     kcalConsumed = kcalConsumed,
@@ -862,6 +906,7 @@ private fun SharedDailyResult.toCacheEntity(): SharedResultCacheEntity = SharedR
     goalsMetCount = goalsMetCount,
     goalsEvaluatedCount = goalsEvaluatedCount,
     updatedAtEpochMs = updatedAtEpochMs,
+    mealsJson = if (meals.isEmpty()) "[]" else json.encodeToString(meals),
 )
 
 private fun SocialNotificationCacheEntity.toDomain(): SocialNotificationItem? {

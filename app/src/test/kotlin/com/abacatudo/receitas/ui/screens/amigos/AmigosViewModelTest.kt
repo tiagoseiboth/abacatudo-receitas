@@ -26,9 +26,11 @@ import com.abacatudo.receitas.domain.model.EmailInviteResult
 import com.abacatudo.receitas.domain.model.GroupRole
 import com.abacatudo.receitas.domain.model.InviteCodePreview
 import com.abacatudo.receitas.domain.model.InviteRelationshipState
+import com.abacatudo.receitas.domain.model.MealType
 import com.abacatudo.receitas.domain.model.NotificationPreferences
 import com.abacatudo.receitas.domain.model.PrivacyConsentSettings
 import com.abacatudo.receitas.domain.model.SharedDailyResult
+import com.abacatudo.receitas.domain.model.SharedMealItem
 import com.abacatudo.receitas.domain.model.SocialProfile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -48,6 +50,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TestWatcher
 import org.junit.runner.Description
+import java.time.LocalDate
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AmigosViewModelTest {
@@ -107,6 +112,66 @@ class AmigosViewModelTest {
         vm.sendFriendInviteByEmail()
         advanceUntilIdle()
         assertEquals(EmailInviteOutcome.INVITE_RECORDED, vm.uiState.value.emailInviteResult?.outcome)
+    }
+
+    @Test
+    fun `meals subtab filters by date and MealType and clamps date at todayIso`() = runTest {
+        val fixedToday = LocalDate.of(2026, 12, 9)
+        val configFlow = MutableStateFlow(SupabaseRuntimeConfig("https://abc.supabase.co", "sb_publishable_12345678901234567890", false))
+        val sessionFlow = MutableStateFlow<StoredSupabaseSession?>(StoredSupabaseSession("jwt", "ref", 9_999_999_999L, "u-1", "ana@teste.com"))
+        val fakeDao = FakeSocialDao()
+        val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+
+        fakeDao.insertProfiles(
+            listOf(
+                SocialProfileCacheEntity("u-1", "Ana", null, "", "ABAC-1", true, true, true, true, false, true, "{}", "", "", shareMeals = true),
+                SocialProfileCacheEntity("u-2", "Bruno", null, "", "ABAC-2", true, true, true, true, false, true, "{}", "", "", shareMeals = true),
+            ),
+        )
+        fakeDao.insertFriendships(listOf(FriendshipCacheEntity("f-1", "u-2", "2026-12-01T10:00:00Z")))
+        val yesterdayMeals = listOf(SharedMealItem(mealType = MealType.LUNCH, title = "Salmao grelhado", kcal = 420))
+        val todayMeals = listOf(SharedMealItem(mealType = MealType.DINNER, title = "Sopa de legumes", kcal = 250))
+        fakeDao.upsertSharedResults(
+            listOf(
+                SharedResultCacheEntity("u-2", "2026-12-08", 1800, 2000, true, 120.0, 140, false, 180.0, 50.0, 20.0, 2000, 2500, false, 1, null, null, 50.0, 1, 2, 1000L, json.encodeToString(yesterdayMeals)),
+                SharedResultCacheEntity("u-1", "2026-12-09", 1700, 1900, true, 130.0, 130, true, 170.0, 55.0, 22.0, 2200, 2200, true, 1, null, null, 100.0, 3, 3, 2000L, json.encodeToString(todayMeals)),
+            ),
+        )
+
+        val repo = SocialRepository(
+            socialDao = fakeDao,
+            backend = SimpleFakeBackend(),
+            sessionFlow = sessionFlow,
+            configFlow = configFlow,
+            saveSession = { sessionFlow.value = it },
+            clearSession = { sessionFlow.value = null },
+            saveConfigOverride = { url, key -> configFlow.value = SupabaseRuntimeConfig(url, key, false) },
+            clearConfigOverride = { configFlow.value = SupabaseRuntimeConfig("", "", true) },
+            todayProvider = { fixedToday },
+        )
+        val vm = AmigosViewModel(repo, todayProvider = { fixedToday })
+        advanceUntilIdle()
+
+        vm.selectSubTab(AmigosSubTab.MEALS)
+        assertEquals("2026-12-09", vm.uiState.value.selectedMealsDate)
+        assertEquals("2026-12-09", vm.uiState.value.latestMealFeedDate)
+        assertEquals(1, vm.uiState.value.mealsForSelectedDate.size)
+        assertEquals("u-1", vm.uiState.value.mealsForSelectedDate.first().profile.userId)
+
+        // Cannot advance past todayIso
+        vm.shiftMealsDate(1L)
+        assertEquals("2026-12-09", vm.uiState.value.selectedMealsDate)
+
+        // Filter by LUNCH hides DINNER today, then shifting -1 shows Bruno's LUNCH yesterday
+        vm.selectMealTypeFilter(MealType.LUNCH)
+        assertTrue(vm.uiState.value.mealsForSelectedDate.isEmpty())
+        vm.shiftMealsDate(-1L)
+        assertEquals("2026-12-08", vm.uiState.value.selectedMealsDate)
+        assertEquals(1, vm.uiState.value.mealsForSelectedDate.size)
+        assertEquals("u-2", vm.uiState.value.mealsForSelectedDate.first().profile.userId)
+
+        vm.selectMealsDate("2026-12-25")
+        assertEquals("2026-12-09", vm.uiState.value.selectedMealsDate)
     }
 
     private fun createRepo(

@@ -128,4 +128,120 @@ class DailySharedResultBuilderTest {
         assertEquals(-2.0, r.weightDeltaKg!!, 0.01)
         assertEquals(14.5, r.bodyFatPercent!!, 0.01)
     }
+
+    @Test
+    fun `builds sorted shared meals with food and recipe labels and honors meal privacy toggles`() {
+        val entries = listOf(
+            MealLogEntryEntity(
+                id = 2L,
+                date = "2026-12-09",
+                mealType = MealType.DINNER,
+                entryType = LogEntryType.RECIPE,
+                titleSnapshot = "Omelete proteico",
+                servingsConsumed = 1.5,
+                kcalConsumed = 340.0,
+                proteinConsumedG = 28.44,
+                carbsConsumedG = 4.2,
+                fatConsumedG = 22.0,
+                fiberConsumedG = 1.0,
+                loggedAt = 20_000L,
+            ),
+            MealLogEntryEntity(
+                id = 1L,
+                date = "2026-12-09",
+                mealType = MealType.BREAKFAST,
+                entryType = LogEntryType.FOOD,
+                titleSnapshot = "Iogurte natural",
+                amountInGrams = 170.0,
+                displayUnit = "pote",
+                displayQuantity = 1.0,
+                kcalConsumed = 110.0,
+                proteinConsumedG = 8.5,
+                carbsConsumedG = 9.0,
+                fatConsumedG = 4.5,
+                fiberConsumedG = 0.0,
+                loggedAt = 8_000L,
+            ),
+            MealLogEntryEntity(
+                id = 3L,
+                date = "2026-12-09",
+                mealType = MealType.LUNCH,
+                entryType = LogEntryType.FOOD,
+                titleSnapshot = "Arroz integral",
+                amountInGrams = 150.0,
+                kcalConsumed = 186.0,
+                proteinConsumedG = 3.9,
+                carbsConsumedG = 38.7,
+                fatConsumedG = 1.5,
+                fiberConsumedG = 4.0,
+                loggedAt = 12_000L,
+            ),
+        )
+
+        val fullMeals = DailySharedResultBuilder.buildForDate(
+            userId = "u1",
+            date = "2026-12-09",
+            mealEntries = entries,
+            dailyGoal = null,
+            waterTotalMl = 0,
+            waterGoalMl = null,
+            bodyMetricOnDate = null,
+            baselineWeightKg = null,
+            consent = PrivacyConsentSettings(
+                shareResultsEnabled = true,
+                shareCalories = true,
+                shareMacros = true,
+                shareWater = false,
+                shareBodyMetrics = false,
+                shareMeals = true,
+            ),
+        )!!
+        assertEquals(listOf(MealType.BREAKFAST, MealType.LUNCH, MealType.DINNER), fullMeals.meals.map { it.mealType })
+        assertEquals("1 pote (170g)", fullMeals.meals[0].quantityLabel)
+        assertEquals("150 g", fullMeals.meals[1].quantityLabel)
+        assertEquals("1,5 porções", fullMeals.meals[2].quantityLabel)
+        assertEquals(28.4, fullMeals.meals[2].proteinG!!, 0.01)
+
+        val onlyMealsNoNumbers = DailySharedResultBuilder.buildForDate(
+            userId = "u1",
+            date = "2026-12-09",
+            mealEntries = entries,
+            dailyGoal = null,
+            waterTotalMl = 0,
+            waterGoalMl = null,
+            bodyMetricOnDate = null,
+            baselineWeightKg = null,
+            consent = PrivacyConsentSettings(
+                shareResultsEnabled = true,
+                shareCalories = false,
+                shareMacros = false,
+                shareWater = false,
+                shareBodyMetrics = false,
+                shareMeals = true,
+            ),
+        )!!
+        assertEquals(3, onlyMealsNoNumbers.mealEntryCount)
+        assertEquals(3, onlyMealsNoNumbers.meals.size)
+        assertNull(onlyMealsNoNumbers.kcalConsumed)
+        assertNull(onlyMealsNoNumbers.meals.first().kcal)
+        assertNull(onlyMealsNoNumbers.meals.first().proteinG)
+
+        val hiddenMeals = DailySharedResultBuilder.buildForDate(
+            userId = "u1",
+            date = "2026-12-09",
+            mealEntries = entries,
+            dailyGoal = null,
+            waterTotalMl = 0,
+            waterGoalMl = null,
+            bodyMetricOnDate = null,
+            baselineWeightKg = null,
+            consent = PrivacyConsentSettings(
+                shareResultsEnabled = true,
+                shareCalories = true,
+                shareMacros = false,
+                shareMeals = false,
+            ),
+        )!!
+        assertTrue(hiddenMeals.meals.isEmpty())
+    }
 }

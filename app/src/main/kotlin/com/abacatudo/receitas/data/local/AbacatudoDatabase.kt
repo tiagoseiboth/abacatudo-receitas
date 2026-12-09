@@ -80,7 +80,7 @@ import com.abacatudo.receitas.data.local.entity.WorkoutSyncQueueEntity
         WorkoutNudgeEntity::class,
         WorkoutSyncQueueEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -109,6 +109,7 @@ abstract class AbacatudoDatabase : RoomDatabase() {
                     DatabaseMigrations.MIGRATION_1_2,
                     DatabaseMigrations.MIGRATION_2_3,
                     DatabaseMigrations.MIGRATION_3_4,
+                    DatabaseMigrations.MIGRATION_4_5,
                 )
                 .build()
     }

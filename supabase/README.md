@@ -4,6 +4,7 @@ Este diretório contém a migration SQL completa usada pela aba **Amigos** do ap
 
 - **Migration principal (Amigos & Grupos):** [20261208200000_friends_and_groups.sql](migrations/20261208200000_friends_and_groups.sql)
 - **Migration aditiva (Agenda de Treinos & Check-in por Foto):** [20261209120000_gym_agenda_checkins.sql](migrations/20261209120000_gym_agenda_checkins.sql) — executar **após** a migration principal no **SQL Editor** do Supabase (ou via `npx supabase db push`).
+- **Migration aditiva (Detalhes de Refeições Compartilhadas):** [20261209180000_shared_meal_details.sql](migrations/20261209180000_shared_meal_details.sql) — executar **após** a migration principal no **SQL Editor** do Supabase (adiciona `share_meals`, `meals_json` e sanitização no servidor).
 
 ## Como ativar em um projeto Supabase
 

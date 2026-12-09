@@ -8,9 +8,12 @@ import com.abacatudo.receitas.domain.model.EmailInviteResult
 import com.abacatudo.receitas.domain.model.GroupRole
 import com.abacatudo.receitas.domain.model.InviteCodePreview
 import com.abacatudo.receitas.domain.model.InviteRelationshipState
+import com.abacatudo.receitas.domain.model.LogEntryType
+import com.abacatudo.receitas.domain.model.MealType
 import com.abacatudo.receitas.domain.model.NotificationPreferences
 import com.abacatudo.receitas.domain.model.PrivacyConsentSettings
 import com.abacatudo.receitas.domain.model.SharedDailyResult
+import com.abacatudo.receitas.domain.model.SharedMealItem
 import com.abacatudo.receitas.domain.model.SocialNotificationItem
 import com.abacatudo.receitas.domain.model.SocialNotificationType
 import com.abacatudo.receitas.domain.model.SocialProfile
@@ -152,7 +155,7 @@ class SupabaseSocialClient(
             put("meetup_response", notificationPreferences.meetupResponse)
             put("challenge_created", notificationPreferences.challengeCreated)
         }
-        val body = buildJsonObject {
+        val legacyBody = buildJsonObject {
             put("p_display_name", displayName.trim())
             put("p_activity_status", activityStatus.trim())
             if (avatarUrl.isNullOrBlank()) put("p_avatar_url", JsonNull) else put("p_avatar_url", avatarUrl.trim())
@@ -164,7 +167,32 @@ class SupabaseSocialClient(
             put("p_share_activity_status", consent.shareActivityStatus)
             put("p_notification_prefs", prefsObj)
         }.toString()
-        val res = executeAuthenticatedPost("/rest/v1/rpc/update_social_profile", body)
+        val bodyWithMeals = buildJsonObject {
+            put("p_display_name", displayName.trim())
+            put("p_activity_status", activityStatus.trim())
+            if (avatarUrl.isNullOrBlank()) put("p_avatar_url", JsonNull) else put("p_avatar_url", avatarUrl.trim())
+            put("p_share_results_enabled", consent.shareResultsEnabled)
+            put("p_share_calories", consent.shareCalories)
+            put("p_share_macros", consent.shareMacros)
+            put("p_share_water", consent.shareWater)
+            put("p_share_body_metrics", consent.shareBodyMetrics)
+            put("p_share_activity_status", consent.shareActivityStatus)
+            put("p_notification_prefs", prefsObj)
+            put("p_share_meals", consent.shareMeals)
+        }.toString()
+
+        val firstRaw = executeAuthenticatedPostRaw("/rest/v1/rpc/update_social_profile", bodyWithMeals)
+        val res = if (isMissingRpcSignatureError(firstRaw)) {
+            if (!consent.shareMeals) {
+                return RemoteResult.Error(
+                    kind = RemoteErrorKind.NOT_FOUND,
+                    messagePtBr = "Para desativar o compartilhamento de refeições, aplique a migration 20261209180000_shared_meal_details.sql no Supabase.",
+                )
+            }
+            executeAuthenticatedPost("/rest/v1/rpc/update_social_profile", legacyBody)
+        } else {
+            firstRaw.toResult()
+        }
         return when (res) {
             is RemoteResult.Error -> res
             is RemoteResult.Success -> decodeDto<SocialProfileRowDto>(res.data)?.let {
@@ -175,8 +203,10 @@ class SupabaseSocialClient(
 
     override suspend fun fetchFullSnapshot(): RemoteResult<SocialRemoteSnapshot> = coroutineScope {
         val profilesDef = async {
-            executeAuthenticatedGet(
-                "/rest/v1/social_profiles?select=user_id,display_name,avatar_url,activity_status,invite_code,share_results_enabled,share_calories,share_macros,share_water,share_body_metrics,share_activity_status,notification_prefs,last_active_at,updated_at",
+            executeAuthenticatedGetWithColumnFallback(
+                primaryPath = "/rest/v1/social_profiles?select=user_id,display_name,avatar_url,activity_status,invite_code,share_results_enabled,share_calories,share_macros,share_water,share_body_metrics,share_activity_status,notification_prefs,last_active_at,updated_at,share_meals",
+                fallbackPath = "/rest/v1/social_profiles?select=user_id,display_name,avatar_url,activity_status,invite_code,share_results_enabled,share_calories,share_macros,share_water,share_body_metrics,share_activity_status,notification_prefs,last_active_at,updated_at",
+                missingColumn = "share_meals",
             )
         }
         val friendshipsDef = async {
@@ -209,8 +239,10 @@ class SupabaseSocialClient(
             )
         }
         val resultsDef = async {
-            executeAuthenticatedGet(
-                "/rest/v1/shared_results?select=user_id,result_date,kcal_consumed,calorie_goal,calorie_goal_met,protein_consumed_g,protein_goal_g,protein_goal_met,carbs_consumed_g,fat_consumed_g,fiber_consumed_g,water_consumed_ml,water_goal_ml,water_goal_met,meal_entry_count,weight_delta_kg,body_fat_percent,adherence_percent,goals_met_count,goals_evaluated_count,updated_at&order=result_date.desc&limit=500",
+            executeAuthenticatedGetWithColumnFallback(
+                primaryPath = "/rest/v1/shared_results?select=user_id,result_date,kcal_consumed,calorie_goal,calorie_goal_met,protein_consumed_g,protein_goal_g,protein_goal_met,carbs_consumed_g,fat_consumed_g,fiber_consumed_g,water_consumed_ml,water_goal_ml,water_goal_met,meal_entry_count,weight_delta_kg,body_fat_percent,adherence_percent,goals_met_count,goals_evaluated_count,updated_at,meals_json&order=result_date.desc&limit=500",
+                fallbackPath = "/rest/v1/shared_results?select=user_id,result_date,kcal_consumed,calorie_goal,calorie_goal_met,protein_consumed_g,protein_goal_g,protein_goal_met,carbs_consumed_g,fat_consumed_g,fiber_consumed_g,water_consumed_ml,water_goal_ml,water_goal_met,meal_entry_count,weight_delta_kg,body_fat_percent,adherence_percent,goals_met_count,goals_evaluated_count,updated_at&order=result_date.desc&limit=500",
+                missingColumn = "meals_json",
             )
         }
         val notificationsDef = async {
@@ -452,7 +484,25 @@ class SupabaseSocialClient(
     }
 
     override suspend fun upsertSharedResult(result: SharedDailyResult): RemoteResult<SharedDailyResult?> {
-        val body = buildJsonObject {
+        val mealsArray = buildJsonArray {
+            result.meals.take(100).forEach { meal ->
+                add(
+                    buildJsonObject {
+                        put("meal_type", meal.mealType.name)
+                        put("entry_type", meal.entryType.name)
+                        put("title", meal.title)
+                        put("quantity_label", meal.quantityLabel)
+                        putIntOrNull("kcal", meal.kcal)
+                        putDoubleOrNull("protein_g", meal.proteinG)
+                        putDoubleOrNull("carbs_g", meal.carbsG)
+                        putDoubleOrNull("fat_g", meal.fatG)
+                        putDoubleOrNull("fiber_g", meal.fiberG)
+                        put("logged_at_ms", meal.loggedAtEpochMs)
+                    },
+                )
+            }
+        }
+        val legacyBody = buildJsonObject {
             put("p_result_date", result.resultDate)
             putIntOrNull("p_kcal_consumed", result.kcalConsumed)
             putIntOrNull("p_calorie_goal", result.calorieGoal)
@@ -467,8 +517,29 @@ class SupabaseSocialClient(
             putDoubleOrNull("p_weight_delta_kg", result.weightDeltaKg)
             putDoubleOrNull("p_body_fat_percent", result.bodyFatPercent)
         }.toString()
+        val bodyWithMeals = buildJsonObject {
+            put("p_result_date", result.resultDate)
+            putIntOrNull("p_kcal_consumed", result.kcalConsumed)
+            putIntOrNull("p_calorie_goal", result.calorieGoal)
+            putDoubleOrNull("p_protein_consumed_g", result.proteinConsumedG)
+            putIntOrNull("p_protein_goal_g", result.proteinGoalG)
+            putDoubleOrNull("p_carbs_consumed_g", result.carbsConsumedG)
+            putDoubleOrNull("p_fat_consumed_g", result.fatConsumedG)
+            putDoubleOrNull("p_fiber_consumed_g", result.fiberConsumedG)
+            putIntOrNull("p_water_consumed_ml", result.waterConsumedMl)
+            putIntOrNull("p_water_goal_ml", result.waterGoalMl)
+            put("p_meal_entry_count", result.mealEntryCount)
+            putDoubleOrNull("p_weight_delta_kg", result.weightDeltaKg)
+            putDoubleOrNull("p_body_fat_percent", result.bodyFatPercent)
+            put("p_meals_json", mealsArray)
+        }.toString()
 
-        val res = executeAuthenticatedPost("/rest/v1/rpc/upsert_shared_result", body)
+        val firstRaw = executeAuthenticatedPostRaw("/rest/v1/rpc/upsert_shared_result", bodyWithMeals)
+        val res = if (isMissingRpcSignatureError(firstRaw)) {
+            executeAuthenticatedPost("/rest/v1/rpc/upsert_shared_result", legacyBody)
+        } else {
+            firstRaw.toResult()
+        }
         return when (res) {
             is RemoteResult.Error -> res
             is RemoteResult.Success -> {
@@ -547,7 +618,10 @@ class SupabaseSocialClient(
     }
 
     private suspend fun executeAuthenticatedGet(path: String): RemoteResult<String> =
-        executeAuthenticatedWithRefresh { config, token ->
+        executeAuthenticatedGetRaw(path).toResult()
+
+    private suspend fun executeAuthenticatedGetRaw(path: String): RawHttpResponse =
+        executeAuthenticatedRaw { config, token ->
             Request.Builder()
                 .url("${config.url}$path")
                 .get()
@@ -557,8 +631,24 @@ class SupabaseSocialClient(
                 .build()
         }
 
+    private suspend fun executeAuthenticatedGetWithColumnFallback(
+        primaryPath: String,
+        fallbackPath: String,
+        missingColumn: String,
+    ): RemoteResult<String> {
+        val primary = executeAuthenticatedGetRaw(primaryPath)
+        return if (isMissingColumnError(primary, missingColumn)) {
+            executeAuthenticatedGet(fallbackPath)
+        } else {
+            primary.toResult()
+        }
+    }
+
     private suspend fun executeAuthenticatedPost(path: String, bodyJson: String): RemoteResult<String> =
-        executeAuthenticatedWithRefresh { config, token ->
+        executeAuthenticatedPostRaw(path, bodyJson).toResult()
+
+    private suspend fun executeAuthenticatedPostRaw(path: String, bodyJson: String): RawHttpResponse =
+        executeAuthenticatedRaw { config, token ->
             Request.Builder()
                 .url("${config.url}$path")
                 .post(bodyJson.toRequestBody(JSON_MEDIA_TYPE))
@@ -647,10 +737,14 @@ class SupabaseSocialClient(
 
     private suspend fun executeAuthenticatedWithRefresh(
         requestFactory: (SupabaseRuntimeConfig, String) -> Request,
-    ): RemoteResult<String> {
-        val config = validateConfig() ?: return notConfiguredError()
-        val session = ensureFreshSession(config) ?: return unauthenticatedError()
-        if (!isOnline()) return offlineError()
+    ): RemoteResult<String> = executeAuthenticatedRaw(requestFactory).toResult()
+
+    private suspend fun executeAuthenticatedRaw(
+        requestFactory: (SupabaseRuntimeConfig, String) -> Request,
+    ): RawHttpResponse {
+        val config = validateConfig() ?: return RawHttpResponse(0, "", notConfiguredError())
+        val session = ensureFreshSession(config) ?: return RawHttpResponse(0, "", unauthenticatedError())
+        if (!isOnline()) return RawHttpResponse(0, "", offlineError())
 
         return withContext(Dispatchers.IO) {
             val firstRes = executeCallRaw(requestFactory(config, session.accessToken))
@@ -658,23 +752,44 @@ class SupabaseSocialClient(
                 val refreshed = refreshSessionSafe(config, failedAccessToken = session.accessToken)
                 if (refreshed == null) {
                     onSessionExpired()
-                    return@withContext RemoteResult.Error(
-                        kind = RemoteErrorKind.INVALID_API_KEY,
-                        messagePtBr = "Sua sessão expirou. Entre novamente na aba Amigos.",
+                    return@withContext RawHttpResponse(
+                        httpCode = 401,
+                        body = firstRes.body,
+                        error = RemoteResult.Error(
+                            kind = RemoteErrorKind.INVALID_API_KEY,
+                            messagePtBr = "Sua sessão expirou. Entre novamente na aba Amigos.",
+                        ),
                     )
                 }
                 val retryRes = executeCallRaw(requestFactory(config, refreshed.accessToken))
                 if (retryRes.httpCode == 401) {
                     onSessionExpired()
-                    return@withContext RemoteResult.Error(
-                        kind = RemoteErrorKind.INVALID_API_KEY,
-                        messagePtBr = "Sua sessão expirou. Entre novamente na aba Amigos.",
+                    return@withContext RawHttpResponse(
+                        httpCode = 401,
+                        body = retryRes.body,
+                        error = RemoteResult.Error(
+                            kind = RemoteErrorKind.INVALID_API_KEY,
+                            messagePtBr = "Sua sessão expirou. Entre novamente na aba Amigos.",
+                        ),
                     )
                 }
-                return@withContext retryRes.toResult()
+                return@withContext retryRes
             }
-            firstRes.toResult()
+            firstRes
         }
+    }
+
+    private fun isMissingColumnError(raw: RawHttpResponse, columnName: String): Boolean {
+        if (raw.error != null || raw.httpCode != 400) return false
+        val lower = raw.body.lowercase()
+        return columnName.lowercase() in lower &&
+            ("42703" in lower || "pgrst204" in lower || "does not exist" in lower)
+    }
+
+    private fun isMissingRpcSignatureError(raw: RawHttpResponse): Boolean {
+        if (raw.error != null || raw.httpCode != 404) return false
+        val lower = raw.body.lowercase()
+        return "pgrst202" in lower || "could not find the function" in lower
     }
 
     private suspend fun ensureFreshSession(config: SupabaseRuntimeConfig): StoredSupabaseSession? {
@@ -939,6 +1054,7 @@ class SupabaseSocialClient(
         @SerialName("share_water") val shareWater: Boolean = true,
         @SerialName("share_body_metrics") val shareBodyMetrics: Boolean = false,
         @SerialName("share_activity_status") val shareActivityStatus: Boolean = true,
+        @SerialName("share_meals") val shareMeals: Boolean = true,
         @SerialName("notification_prefs") val notificationPrefs: NotificationPrefsDto = NotificationPrefsDto(),
         @SerialName("last_active_at") val lastActiveAt: String = "",
         @SerialName("updated_at") val updatedAt: String = "",
@@ -956,6 +1072,7 @@ class SupabaseSocialClient(
                 shareWater = shareWater,
                 shareBodyMetrics = shareBodyMetrics,
                 shareActivityStatus = shareActivityStatus,
+                shareMeals = shareMeals,
             ),
             notificationPreferences = notificationPrefs.toDomain(),
             lastActiveAtIso = lastActiveAt,
@@ -1072,6 +1189,41 @@ class SupabaseSocialClient(
     )
 
     @Serializable
+    private data class SharedMealItemDto(
+        @SerialName("meal_type") val mealType: String = "",
+        @SerialName("entry_type") val entryType: String = "FOOD",
+        val title: String = "",
+        @SerialName("quantity_label") val quantityLabel: String = "",
+        val kcal: Int? = null,
+        @SerialName("protein_g") val proteinG: Double? = null,
+        @SerialName("carbs_g") val carbsG: Double? = null,
+        @SerialName("fat_g") val fatG: Double? = null,
+        @SerialName("fiber_g") val fiberG: Double? = null,
+        @SerialName("logged_at_ms") val loggedAtMs: Long = 0L,
+    ) {
+        fun toDomain(): SharedMealItem? {
+            val cleanTitle = title.trim()
+            if (cleanTitle.isEmpty()) return null
+            val parsedMeal = runCatching { MealType.valueOf(mealType.trim().uppercase()) }.getOrNull()
+                ?: return null
+            val parsedEntry = runCatching { LogEntryType.valueOf(entryType.trim().uppercase()) }
+                .getOrDefault(LogEntryType.FOOD)
+            return SharedMealItem(
+                mealType = parsedMeal,
+                entryType = parsedEntry,
+                title = cleanTitle,
+                quantityLabel = quantityLabel.trim(),
+                kcal = kcal,
+                proteinG = proteinG,
+                carbsG = carbsG,
+                fatG = fatG,
+                fiberG = fiberG,
+                loggedAtEpochMs = loggedAtMs,
+            )
+        }
+    }
+
+    @Serializable
     private data class SharedResultRowDto(
         @SerialName("user_id") val userId: String = "",
         @SerialName("result_date") val resultDate: String = "",
@@ -1093,6 +1245,7 @@ class SupabaseSocialClient(
         @SerialName("adherence_percent") val adherencePercent: Double? = null,
         @SerialName("goals_met_count") val goalsMetCount: Int = 0,
         @SerialName("goals_evaluated_count") val goalsEvaluatedCount: Int = 0,
+        @SerialName("meals_json") val mealsJson: List<SharedMealItemDto>? = null,
         @SerialName("updated_at") val updatedAt: String = "",
     ) {
         fun toDomain() = SharedDailyResult(
@@ -1117,6 +1270,7 @@ class SupabaseSocialClient(
             goalsMetCount = goalsMetCount,
             goalsEvaluatedCount = goalsEvaluatedCount,
             updatedAtEpochMs = parseIsoEpochMs(updatedAt),
+            meals = mealsJson?.mapNotNull { it.toDomain() }.orEmpty(),
         )
     }
 

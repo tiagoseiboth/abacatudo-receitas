@@ -294,6 +294,95 @@ class SocialRepositoryTest {
         assertTrue(detailBAfterBlock.sharedResults.none { it.userId == h.sessionA.value!!.userId })
     }
 
+    @Test
+    fun `meal feed exposes friend meals only to friends, preserves mealsJson in cache and respects shareMeals toggle`() = runTest {
+        val h = Harness(isOnline = true)
+        h.repoA.signUp("ana@t.com", "123456", "Ana")
+        h.repoB.signUp("bruno@t.com", "123456", "Bruno")
+        h.repoC.signUp("carla@t.com", "123456", "Carla")
+
+        val anaId = h.sessionA.value!!.userId
+        val brunoId = h.sessionB.value!!.userId
+        val carlaId = h.sessionC.value!!.userId
+
+        // Ana e Bruno são amigos; Ana e Carla NÃO são amigas (apenas no mesmo grupo)
+        val brunoCode = h.repoB.observeDashboardData().first().myProfile!!.inviteCode
+        h.repoA.requestFriendByCode(brunoCode)
+        h.repoB.refreshSnapshot()
+        h.repoB.respondFriendRequest(h.repoB.observeDashboardData().first().incomingFriendRequests.first().id, true)
+        h.repoA.refreshSnapshot()
+
+        val grp = (h.repoA.createGroup("Dieta e Treino", "", "salad") as RemoteResult.Success).data
+        h.repoB.joinGroupByCode(grp.inviteCode)
+        h.repoC.joinGroupByCode(grp.inviteCode)
+
+        val mealDaoB = InMemoryMealLogDao()
+        val syncB = SocialSyncCoordinator(
+            socialDao = h.daoB,
+            socialRepository = h.repoB,
+            mealLogDao = mealDaoB,
+            waterLogDao = InMemoryWaterLogDao(),
+            bodyMetricDao = InMemoryBodyMetricDao(),
+            profileRepository = ProfileRepository(
+                userProfileDao = InMemoryUserProfileDao(
+                    UserProfileEntity(1, BiologicalSex.MALE, 30, 178, 80.0, ActivityLevel.MODERATE, GoalPace.MAINTAIN, true, 2200, 160, 220, 70, true, 2800),
+                ),
+                goalHistoryDao = InMemoryGoalHistoryDao(),
+            ),
+            isOnline = { h.isOnline },
+            scope = this,
+            ioDispatcher = StandardTestDispatcher(testScheduler),
+            todayProvider = { today },
+            debounceMs = 0L,
+        )
+        mealDaoB.insert(
+            MealLogEntryEntity(
+                id = 10L,
+                date = today.toString(),
+                mealType = MealType.LUNCH,
+                entryType = LogEntryType.FOOD,
+                titleSnapshot = "Filé de frango grelhado",
+                amountInGrams = 180.0,
+                kcalConsumed = 290.0,
+                proteinConsumedG = 55.0,
+                carbsConsumedG = 0.0,
+                fatConsumedG = 6.0,
+                fiberConsumedG = 0.0,
+                loggedAt = 15_000L,
+            ),
+        )
+        syncB.onLocalDateChanged(today.toString())
+        testScheduler.advanceUntilIdle()
+
+        // Ana sincroniza: vê refeições do amigo Bruno em mealFeedEntries e em FriendSummary
+        h.repoA.refreshSnapshot()
+        val dashA = h.repoA.observeDashboardData().first()
+        assertTrue(dashA.mealFeedEntries.any { it.profile.userId == brunoId && it.result.meals.any { m -> m.title == "Filé de frango grelhado" } })
+        val brunoSummary = dashA.friends.first { it.profile.userId == brunoId }
+        assertEquals(1, brunoSummary.latestResult?.meals?.size)
+
+        // Carla (apenas colega de grupo, não amiga) NÃO vê Bruno em mealFeedEntries da aba Amigos
+        h.repoC.refreshSnapshot()
+        val dashC = h.repoC.observeDashboardData().first()
+        assertTrue(dashC.mealFeedEntries.none { it.profile.userId == brunoId })
+        assertTrue(dashC.mealFeedEntries.none { it.profile.userId == anaId || it.profile.userId == carlaId })
+
+        // Bruno desativa compartilhamento de refeições -> desaparece imediatamente do feed de Ana após refresh
+        h.repoB.updateProfileAndPrivacy(
+            displayName = "Bruno",
+            activityStatus = "",
+            avatarUrl = null,
+            consent = PrivacyConsentSettings(shareMeals = false),
+            notificationPreferences = NotificationPreferences(),
+        )
+        syncB.flushPendingAndSyncRecent(days = 7)
+        h.repoA.refreshSnapshot()
+        val dashAAfterDisable = h.repoA.observeDashboardData().first()
+        assertTrue(dashAAfterDisable.mealFeedEntries.none { it.profile.userId == brunoId })
+        val brunoAfter = dashAAfterDisable.friends.first { it.profile.userId == brunoId }
+        assertTrue(brunoAfter.latestResult?.meals.orEmpty().isEmpty())
+    }
+
     private class ScopedBackendProxy(
         private val delegate: FakeStatefulSocialBackend,
         private val currentUserId: () -> String?,
@@ -399,6 +488,11 @@ class SocialRepositoryTest {
         fun updateProfile(displayName: String, activityStatus: String, avatarUrl: String?, consent: PrivacyConsentSettings, notificationPreferences: NotificationPreferences): RemoteResult<SocialProfile> {
             val upd = profiles.getValue(uid()).copy(displayName = displayName, activityStatus = activityStatus, avatarUrl = avatarUrl, consent = consent, notificationPreferences = notificationPreferences)
             profiles[uid()] = upd
+            if (!consent.shareResultsEnabled || !consent.shareMeals) {
+                sharedResults.keys.filter { it.first == uid() }.forEach { key ->
+                    sharedResults[key] = sharedResults.getValue(key).copy(meals = emptyList())
+                }
+            }
             return RemoteResult.Success(upd)
         }
 
@@ -568,7 +662,13 @@ class SocialRepositoryTest {
         }
 
         fun upsertSharedResult(result: SharedDailyResult): RemoteResult<SharedDailyResult?> {
-            val row = result.copy(userId = uid())
+            val consent = profiles[uid()]?.consent ?: PrivacyConsentSettings()
+            if (!consent.shareResultsEnabled) {
+                sharedResults.remove(uid() to result.resultDate)
+                return RemoteResult.Success(null)
+            }
+            val scrubbedMeals = if (consent.shareMeals) result.meals else emptyList()
+            val row = result.copy(userId = uid(), meals = scrubbedMeals)
             sharedResults[uid() to row.resultDate] = row
             return RemoteResult.Success(row)
         }

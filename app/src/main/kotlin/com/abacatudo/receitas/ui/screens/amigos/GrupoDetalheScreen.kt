@@ -38,6 +38,8 @@ import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.Event
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.Share
@@ -103,6 +105,7 @@ import com.abacatudo.receitas.domain.model.WorkoutMemberRankingRow
 import com.abacatudo.receitas.domain.model.WorkoutRankingCriterion
 import com.abacatudo.receitas.ui.components.CheckinPhotoBox
 import com.abacatudo.receitas.ui.components.CreateWorkoutCheckinDialog
+import com.abacatudo.receitas.ui.components.DailyMealsBreakdownSection
 import com.abacatudo.receitas.ui.components.FullScreenCheckinPhotoDialog
 import com.abacatudo.receitas.ui.components.GroupComparisonBarChart
 import com.abacatudo.receitas.ui.components.GroupIconBadge
@@ -1010,6 +1013,11 @@ private fun MemberHistoryDialog(
     history: List<SharedDailyResult>,
     onDismiss: () -> Unit,
 ) {
+    val historyDesc = remember(history) { history.sortedByDescending { it.resultDate }.take(15) }
+    var expandedDate by remember(row.member.profile.userId, historyDesc) {
+        mutableStateOf(historyDesc.firstOrNull { it.meals.isNotEmpty() }?.resultDate)
+    }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Histórico de ${row.member.profile.displayName}") },
@@ -1022,42 +1030,89 @@ private fun MemberHistoryDialog(
             ) {
                 MemberEvolutionLineChart(results = history)
                 HorizontalDivider()
-                if (history.isEmpty()) {
+                if (historyDesc.isEmpty()) {
                     Text(
                         text = "Este participante ainda não compartilhou resultados reais.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 } else {
-                    history.sortedByDescending { it.resultDate }.take(15).forEach { item ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
+                    historyDesc.forEach { item ->
+                        val hasMeals = item.meals.isNotEmpty()
+                        val isExpanded = hasMeals && expandedDate == item.resultDate
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .then(
+                                    if (hasMeals) {
+                                        Modifier.clickable {
+                                            expandedDate = if (isExpanded) null else item.resultDate
+                                        }
+                                    } else {
+                                        Modifier
+                                    },
+                                )
+                                .padding(vertical = 4.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = formatShortDateBr(item.resultDate),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.SemiBold,
-                                )
-                                val summary = buildList {
-                                    item.kcalConsumed?.let { add("$it kcal") }
-                                    item.proteinConsumedG?.let { add("${it.roundToInt()}g P") }
-                                    item.waterConsumedMl?.let { add("${it} ml") }
-                                }.joinToString(" • ").ifBlank { "${item.mealEntryCount} registro(s)" }
-                                Text(
-                                    text = summary,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = formatShortDateBr(item.resultDate),
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                    val summary = buildList {
+                                        item.kcalConsumed?.let { add("$it kcal") }
+                                        item.proteinConsumedG?.let { add("${it.roundToInt()}g P") }
+                                        item.waterConsumedMl?.let { add("${it} ml") }
+                                    }.joinToString(" • ").ifBlank { "${item.mealEntryCount} registro(s)" }
+                                    Text(
+                                        text = summary,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    if (hasMeals) {
+                                        Text(
+                                            text = if (isExpanded) {
+                                                "Ocultar refeições"
+                                            } else {
+                                                "Ver ${item.meals.size} item(ns)"
+                                            },
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.primary,
+                                        )
+                                    }
+                                }
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    Text(
+                                        text = item.adherencePercent?.let { "${it.roundToInt()}%" } ?: "-",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                    if (hasMeals) {
+                                        Icon(
+                                            imageVector = if (isExpanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                                            contentDescription = if (isExpanded) "Ocultar refeições" else "Ver refeições",
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                    }
+                                }
                             }
-                            Text(
-                                text = item.adherencePercent?.let { "${it.roundToInt()}%" } ?: "-",
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
+
+                            if (isExpanded) {
+                                DailyMealsBreakdownSection(meals = item.meals)
+                            }
                         }
                     }
                 }

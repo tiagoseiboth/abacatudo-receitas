@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,6 +36,8 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.ChevronLeft
+import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.CloudSync
 import androidx.compose.material.icons.outlined.ContentCopy
@@ -48,6 +51,7 @@ import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.QrCode2
+import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
@@ -88,17 +92,24 @@ import com.abacatudo.receitas.core.media.ImageCompressionResult
 import com.abacatudo.receitas.core.media.ImageCompressor
 import com.abacatudo.receitas.core.social.SocialShareHelper
 import com.abacatudo.receitas.domain.model.EmailInviteOutcome
+import com.abacatudo.receitas.domain.model.FriendDailyMealsItem
 import com.abacatudo.receitas.domain.model.FriendSummary
 import com.abacatudo.receitas.domain.model.GroupIconOption
 import com.abacatudo.receitas.domain.model.GroupSummary
 import com.abacatudo.receitas.domain.model.InviteRelationshipState
+import com.abacatudo.receitas.domain.model.MealType
 import com.abacatudo.receitas.domain.model.NotificationPreferences
 import com.abacatudo.receitas.domain.model.PrivacyConsentSettings
+import com.abacatudo.receitas.domain.model.SharedDailyResult
 import com.abacatudo.receitas.domain.model.SocialNotificationType
+import com.abacatudo.receitas.domain.model.SocialProfile
+import com.abacatudo.receitas.ui.components.DailyMealsBreakdownSection
 import com.abacatudo.receitas.ui.components.GroupIconBadge
 import com.abacatudo.receitas.ui.components.RealtimeStatusChip
 import com.abacatudo.receitas.ui.components.SocialAvatar
+import com.abacatudo.receitas.ui.components.UserSharedMealsDialog
 import com.abacatudo.receitas.ui.components.formatRelativeEpochPtBr
+import com.abacatudo.receitas.ui.components.formatSharedDailyTotalsLine
 import com.abacatudo.receitas.ui.components.formatShortDateBr
 import com.abacatudo.receitas.ui.components.groupIconVector
 import com.abacatudo.receitas.ui.theme.LocalAbacatudoColors
@@ -126,6 +137,7 @@ fun AmigosScreen(
     var pendingGroupPhotoBytes by remember { mutableStateOf<ByteArray?>(null) }
     var pendingFriendConfirmRemove by remember { mutableStateOf<FriendSummary?>(null) }
     var pendingFriendConfirmBlock by remember { mutableStateOf<FriendSummary?>(null) }
+    var selectedMealsModalTarget by remember { mutableStateOf<SelectedMealsModalTarget?>(null) }
     var clipboardMessage by remember { mutableStateOf<String?>(null) }
 
     val profileAvatarPicker = rememberLauncherForActivityResult(
@@ -383,6 +395,7 @@ fun AmigosScreen(
                     AmigosSubTab.entries.forEach { tab ->
                         val countBadge = when (tab) {
                             AmigosSubTab.FRIENDS -> state.friends.size
+                            AmigosSubTab.MEALS -> state.mealFeedEntries.count { it.result.resultDate == state.todayIso }
                             AmigosSubTab.GROUPS -> state.groups.size
                             AmigosSubTab.INVITES -> state.pendingInvitesCount
                             AmigosSubTab.ALERTS -> state.unreadAlertsCount
@@ -449,6 +462,13 @@ fun AmigosScreen(
                                             friend = friend,
                                             avatarRevision = state.avatarRevision,
                                             loadAvatarBytes = viewModel::loadAvatarBytes,
+                                            onViewMeals = {
+                                                selectedMealsModalTarget = SelectedMealsModalTarget(
+                                                    profile = friend.profile,
+                                                    recentResults = friend.recentResults,
+                                                    initialDate = friend.latestResult?.resultDate,
+                                                )
+                                            },
                                             onRemove = { pendingFriendConfirmRemove = friend },
                                             onBlock = { pendingFriendConfirmBlock = friend },
                                         )
@@ -463,8 +483,190 @@ fun AmigosScreen(
                                 friend = friend,
                                 avatarRevision = state.avatarRevision,
                                 loadAvatarBytes = viewModel::loadAvatarBytes,
+                                onViewMeals = {
+                                    selectedMealsModalTarget = SelectedMealsModalTarget(
+                                        profile = friend.profile,
+                                        recentResults = friend.recentResults,
+                                        initialDate = friend.latestResult?.resultDate,
+                                    )
+                                },
                                 onRemove = { pendingFriendConfirmRemove = friend },
                                 onBlock = { pendingFriendConfirmBlock = friend },
+                            )
+                        }
+                    }
+                }
+
+                AmigosSubTab.MEALS -> {
+                    val myShareResults = state.myProfile?.consent?.shareResultsEnabled ?: true
+                    val myShareMeals = state.myProfile?.consent?.shareMeals ?: true
+                    if (state.myProfile != null && (!myShareResults || !myShareMeals)) {
+                        item {
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(16.dp),
+                                colors = CardDefaults.cardColors(
+                                    containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.4f),
+                                ),
+                                border = BorderStroke(1.dp, LocalAbacatudoColors.current.cardBorderColor),
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Lock,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                    )
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "Suas refeições não estão sendo compartilhadas",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.Bold,
+                                        )
+                                        Text(
+                                            text = "Ative o compartilhamento de refeições para mostrar café, almoço, jantar e lanches aos amigos.",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                    TextButton(onClick = { showEditProfileModal = true }) {
+                                        Text("Privacidade")
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    item {
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(16.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            border = BorderStroke(1.dp, LocalAbacatudoColors.current.cardBorderColor),
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    IconButton(onClick = { viewModel.shiftMealsDate(-1L) }) {
+                                        Icon(Icons.Outlined.ChevronLeft, contentDescription = "Dia anterior")
+                                    }
+                                    val dateTitle = if (state.selectedMealsDate == state.todayIso) {
+                                        "Hoje • ${formatShortDateBr(state.selectedMealsDate)}"
+                                    } else {
+                                        formatShortDateBr(state.selectedMealsDate)
+                                    }
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text(
+                                            text = dateTitle,
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.Bold,
+                                        )
+                                        Text(
+                                            text = "${state.mealsForSelectedDate.size} participante(s) com refeições",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                    IconButton(
+                                        onClick = { viewModel.shiftMealsDate(1L) },
+                                        enabled = state.selectedMealsDate < state.todayIso,
+                                    ) {
+                                        Icon(Icons.Outlined.ChevronRight, contentDescription = "Próximo dia")
+                                    }
+                                }
+
+                                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    item {
+                                        FilterChip(
+                                            selected = state.selectedMealTypeFilter == null,
+                                            onClick = { viewModel.selectMealTypeFilter(null) },
+                                            label = { Text("Todas") },
+                                        )
+                                    }
+                                    items(MealType.entries, key = { it.name }) { mealType ->
+                                        FilterChip(
+                                            selected = state.selectedMealTypeFilter == mealType,
+                                            onClick = { viewModel.selectMealTypeFilter(mealType) },
+                                            label = { Text(mealType.labelPtBr) },
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    val dayEntries = state.mealsForSelectedDate
+                    if (dayEntries.isEmpty()) {
+                        item {
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(18.dp),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                                border = BorderStroke(1.dp, LocalAbacatudoColors.current.cardBorderColor),
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(18.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    val activeMealFilter = state.selectedMealTypeFilter
+                                    val emptyTitle = if (activeMealFilter != null) {
+                                        "Sem registros de ${activeMealFilter.labelPtBr.lowercase()} neste dia"
+                                    } else {
+                                        "Nenhuma refeição compartilhada em ${formatShortDateBr(state.selectedMealsDate)}"
+                                    }
+                                    val emptySubtitle = if (state.friends.isEmpty()) {
+                                        "Adicione amigos ou registre suas refeições na aba Hoje com o compartilhamento ativo."
+                                    } else {
+                                        "Quando você ou seus amigos registrarem refeições com compartilhamento ativo e sincronizarem, os itens aparecerão aqui."
+                                    }
+                                    Text(emptyTitle, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                    Text(emptySubtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+                                    val latestDate = state.latestMealFeedDate
+                                    if (state.selectedMealTypeFilter == null && latestDate != null && latestDate != state.selectedMealsDate) {
+                                        OutlinedButton(
+                                            onClick = { viewModel.selectMealsDate(latestDate) },
+                                            shape = RoundedCornerShape(12.dp),
+                                        ) {
+                                            Text("Ver último dia (${formatShortDateBr(latestDate)})")
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        items(
+                            dayEntries,
+                            key = { "${it.profile.userId}_${it.result.resultDate}" },
+                        ) { entry ->
+                            FriendDailyMealsCard(
+                                item = entry,
+                                filterMealType = state.selectedMealTypeFilter,
+                                avatarRevision = state.avatarRevision,
+                                loadAvatarBytes = viewModel::loadAvatarBytes,
+                                onOpenUserHistory = {
+                                    val userResults = state.friends
+                                        .firstOrNull { it.profile.userId == entry.profile.userId }
+                                        ?.recentResults
+                                        ?.takeIf { it.isNotEmpty() }
+                                        ?: state.mealFeedEntries
+                                            .filter { it.profile.userId == entry.profile.userId }
+                                            .map { it.result }
+                                    selectedMealsModalTarget = SelectedMealsModalTarget(
+                                        profile = entry.profile,
+                                        recentResults = userResults,
+                                        initialDate = entry.result.resultDate,
+                                    )
+                                },
                             )
                         }
                     }
@@ -838,6 +1040,20 @@ fun AmigosScreen(
         )
     }
 
+    selectedMealsModalTarget?.let { target ->
+        UserSharedMealsDialog(
+            displayName = target.profile.displayName,
+            avatarPath = target.profile.avatarUrl,
+            avatarRevision = state.avatarRevision,
+            loadAvatarBytes = viewModel::loadAvatarBytes,
+            sharesResultsEnabled = target.profile.consent.shareResultsEnabled,
+            sharesMealsEnabled = target.profile.consent.shareMeals,
+            recentResults = target.recentResults,
+            initialDate = target.initialDate,
+            onDismiss = { selectedMealsModalTarget = null },
+        )
+    }
+
     pendingFriendConfirmRemove?.let { friend ->
         AlertDialog(
             onDismissRequest = { pendingFriendConfirmRemove = null },
@@ -1113,12 +1329,16 @@ private fun FriendCard(
     friend: FriendSummary,
     avatarRevision: Int,
     loadAvatarBytes: suspend (String) -> ByteArray?,
+    onViewMeals: () -> Unit,
     onRemove: () -> Unit,
     onBlock: () -> Unit,
 ) {
     val latest = friend.latestResult
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .clickable(onClick = onViewMeals),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, LocalAbacatudoColors.current.cardBorderColor),
@@ -1215,9 +1435,135 @@ private fun FriendCard(
                     )
                 }
             }
+
+            val consent = friend.profile.consent
+            val latestMeals = latest?.meals.orEmpty()
+            val anyRecentMeals = friend.recentResults.any { it.meals.isNotEmpty() }
+            if (!consent.shareResultsEnabled || !consent.shareMeals) {
+                Text(
+                    text = "Refeições ocultas pela privacidade",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                if (latestMeals.isNotEmpty()) {
+                    val mealPreviewNames = latestMeals
+                        .map { it.mealType }
+                        .distinct()
+                        .sortedBy { MealType.entries.indexOf(it) }
+                        .joinToString(" • ") { it.labelPtBr }
+                    Text(
+                        text = mealPreviewNames,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (latestMeals.isNotEmpty() || anyRecentMeals || latest != null) {
+                    val buttonLabel = when {
+                        latestMeals.isNotEmpty() -> "Ver refeições (${latestMeals.size})"
+                        anyRecentMeals -> "Ver refeições recentes"
+                        else -> "Ver refeições"
+                    }
+                    OutlinedButton(
+                        onClick = onViewMeals,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Restaurant,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(buttonLabel)
+                    }
+                }
+            }
         }
     }
 }
+
+@Composable
+private fun FriendDailyMealsCard(
+    item: FriendDailyMealsItem,
+    filterMealType: MealType?,
+    avatarRevision: Int,
+    loadAvatarBytes: suspend (String) -> ByteArray?,
+    onOpenUserHistory: () -> Unit,
+) {
+    val result = item.result
+    val displayTitle = if (item.isMe) "${item.profile.displayName} (Você)" else item.profile.displayName
+    val totalsLine = formatSharedDailyTotalsLine(result)
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, LocalAbacatudoColors.current.cardBorderColor),
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable(onClick = onOpenUserHistory)
+                    .padding(vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                SocialAvatar(
+                    displayName = item.profile.displayName,
+                    avatarPath = item.profile.avatarUrl,
+                    avatarRevision = avatarRevision,
+                    loadAvatarBytes = loadAvatarBytes,
+                    size = 42.dp,
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = displayTitle,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    val meta = buildList {
+                        if (totalsLine.isNotBlank()) add(totalsLine)
+                        add(formatRelativeEpochPtBr(result.updatedAtEpochMs))
+                    }.joinToString(" • ")
+                    Text(
+                        text = meta,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Text(
+                    text = "Histórico",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+
+            DailyMealsBreakdownSection(
+                meals = result.meals,
+                filterMealType = filterMealType,
+            )
+        }
+    }
+}
+
+private data class SelectedMealsModalTarget(
+    val profile: SocialProfile,
+    val recentResults: List<SharedDailyResult>,
+    val initialDate: String?,
+)
 
 @Composable
 private fun GroupSummaryCard(
@@ -1586,6 +1932,7 @@ private fun EditProfilePrivacyModal(
     var shareWater by remember { mutableStateOf(profile.consent.shareWater) }
     var shareBody by remember { mutableStateOf(profile.consent.shareBodyMetrics) }
     var shareStatus by remember { mutableStateOf(profile.consent.shareActivityStatus) }
+    var shareMeals by remember { mutableStateOf(profile.consent.shareMeals) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -1618,6 +1965,7 @@ private fun EditProfilePrivacyModal(
                 ConsentSwitchRow("Proteínas e macronutrientes", shareMacros, enabled = shareMaster) { shareMacros = it }
                 ConsentSwitchRow("Consumo de água", shareWater, enabled = shareMaster) { shareWater = it }
                 ConsentSwitchRow("Evolução de peso e % gordura (opcional)", shareBody, enabled = shareMaster) { shareBody = it }
+                ConsentSwitchRow("Refeições ingeridas (café, almoço, jantar e lanches)", shareMeals, enabled = shareMaster) { shareMeals = it }
                 ConsentSwitchRow("Exibir status de atividade", shareStatus) { shareStatus = it }
             }
         },
@@ -1634,6 +1982,7 @@ private fun EditProfilePrivacyModal(
                             shareWater = shareWater,
                             shareBodyMetrics = shareBody,
                             shareActivityStatus = shareStatus,
+                            shareMeals = shareMeals,
                         ),
                     )
                 },

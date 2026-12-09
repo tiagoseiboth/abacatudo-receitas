@@ -5,13 +5,19 @@ import com.abacatudo.receitas.data.local.SupabaseRuntimeConfig
 import com.abacatudo.receitas.data.local.normalizeSupabaseProjectUrl
 import com.abacatudo.receitas.domain.model.EmailInviteOutcome
 import com.abacatudo.receitas.domain.model.InviteRelationshipState
+import com.abacatudo.receitas.domain.model.LogEntryType
+import com.abacatudo.receitas.domain.model.MealType
+import com.abacatudo.receitas.domain.model.NotificationPreferences
+import com.abacatudo.receitas.domain.model.PrivacyConsentSettings
 import com.abacatudo.receitas.domain.model.SharedDailyResult
+import com.abacatudo.receitas.domain.model.SharedMealItem
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -225,5 +231,114 @@ class SupabaseSocialClientTest {
         val req = mockWebServer.takeRequest()
         assertEquals("/auth/v1/token?grant_type=password", req.path)
         assertEquals("sb_publishable_abc123", req.getHeader("apikey"))
+    }
+
+    @Test
+    fun `upsertSharedResult serializes p_meals_json and falls back when remote schema lacks new column or RPC param`() = runTest {
+        val sampleMeal = SharedMealItem(
+            mealType = MealType.LUNCH,
+            entryType = LogEntryType.FOOD,
+            title = "Frango grelhado",
+            quantityLabel = "150 g",
+            kcal = 240,
+            proteinG = 45.0,
+            carbsG = 0.0,
+            fatG = 5.0,
+            fiberG = 0.0,
+            loggedAtEpochMs = 5_000L,
+        )
+        val inputResult = SharedDailyResult(
+            userId = "user-1",
+            resultDate = "2026-12-09",
+            kcalConsumed = 240,
+            proteinConsumedG = 45.0,
+            mealEntryCount = 1,
+            meals = listOf(sampleMeal),
+        )
+
+        // 1) New schema returns meals_json and ignores unknown meal_type entries
+        mockWebServer.enqueue(
+            MockResponse().setResponseCode(200).setBody(
+                """
+                {
+                  "user_id": "user-1",
+                  "result_date": "2026-12-09",
+                  "kcal_consumed": 240,
+                  "protein_consumed_g": 45.0,
+                  "meal_entry_count": 1,
+                  "meals_json": [
+                    {"meal_type":"LUNCH","entry_type":"FOOD","title":"Frango grelhado","quantity_label":"150 g","kcal":240,"protein_g":45.0,"carbs_g":0.0,"fat_g":5.0,"fiber_g":0.0,"logged_at_ms":5000},
+                    {"meal_type":"UNKNOWN_TYPE","entry_type":"FOOD","title":"Ignorado"}
+                  ],
+                  "updated_at": "2026-12-09T12:00:00Z"
+                }
+                """.trimIndent(),
+            ),
+        )
+        val upRes = client().upsertSharedResult(inputResult)
+        assertTrue(upRes is RemoteResult.Success)
+        val returned = (upRes as RemoteResult.Success).data!!
+        assertEquals(1, returned.meals.size)
+        assertEquals("Frango grelhado", returned.meals.first().title)
+
+        val upReq = mockWebServer.takeRequest()
+        val reqBody = upReq.body.readUtf8()
+        assertTrue(reqBody.contains("\"p_meals_json\""))
+        assertTrue(reqBody.contains("Frango grelhado"))
+
+        // 2) Legacy RPC missing p_meals_json (HTTP 404 PGRST202) -> fallback to 13-arg RPC payload
+        mockWebServer.enqueue(
+            MockResponse().setResponseCode(404).setBody(
+                """{"code":"PGRST202","message":"Could not find the function public.upsert_shared_result"}""",
+            ),
+        )
+        mockWebServer.enqueue(
+            MockResponse().setResponseCode(200).setBody(
+                """{"user_id":"user-1","result_date":"2026-12-09","kcal_consumed":240,"meal_entry_count":1,"updated_at":"2026-12-09T12:00:00Z"}""",
+            ),
+        )
+        val fallbackUpRes = client().upsertSharedResult(inputResult)
+        assertTrue(fallbackUpRes is RemoteResult.Success)
+        val firstAttemptBody = mockWebServer.takeRequest().body.readUtf8()
+        val retryAttemptBody = mockWebServer.takeRequest().body.readUtf8()
+        assertTrue(firstAttemptBody.contains("p_meals_json"))
+        assertFalse(retryAttemptBody.contains("p_meals_json"))
+    }
+
+    @Test
+    fun `fetchFullSnapshot and updateProfile handle legacy Postgres schema safely`() = runTest {
+        var profileRpcCalls = 0
+        mockWebServer.dispatcher = object : okhttp3.mockwebserver.Dispatcher() {
+            override fun dispatch(request: okhttp3.mockwebserver.RecordedRequest): MockResponse {
+                val path = request.path.orEmpty()
+                return when {
+                    path.startsWith("/rest/v1/social_profiles") && path.contains("share_meals") ->
+                        MockResponse().setResponseCode(400).setBody("""{"code":"42703","message":"column social_profiles.share_meals does not exist"}""")
+                    path.startsWith("/rest/v1/shared_results") && path.contains("meals_json") ->
+                        MockResponse().setResponseCode(400).setBody("""{"code":"PGRST204","message":"Could not find the 'meals_json' column of 'shared_results' in the schema cache"}""")
+                    path.startsWith("/rest/v1/rpc/update_social_profile") -> {
+                        val reqBody = request.body.clone().readUtf8()
+                        profileRpcCalls++
+                        if (reqBody.contains("p_share_meals")) {
+                            MockResponse().setResponseCode(404).setBody("""{"code":"PGRST202","message":"Could not find the function public.update_social_profile"}""")
+                        } else {
+                            MockResponse().setResponseCode(200).setBody("""{"user_id":"user-1","display_name":"Ana","invite_code":"ABAC-1"}""")
+                        }
+                    }
+                    else -> MockResponse().setResponseCode(200).setBody("[]")
+                }
+            }
+        }
+
+        val snapRes = client().fetchFullSnapshot()
+        assertTrue(snapRes is RemoteResult.Success)
+
+        val okCompat = client().updateProfile("Ana", "", null, PrivacyConsentSettings(shareMeals = true), NotificationPreferences())
+        assertTrue(okCompat is RemoteResult.Success)
+
+        val blockedToggle = client().updateProfile("Ana", "", null, PrivacyConsentSettings(shareMeals = false), NotificationPreferences())
+        assertTrue(blockedToggle is RemoteResult.Error)
+        assertTrue((blockedToggle as RemoteResult.Error).messagePtBr.contains("20261209180000_shared_meal_details.sql"))
+        assertEquals(3, profileRpcCalls)
     }
 }

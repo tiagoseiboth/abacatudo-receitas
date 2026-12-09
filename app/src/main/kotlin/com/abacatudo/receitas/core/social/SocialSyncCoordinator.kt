@@ -247,6 +247,7 @@ class SocialSyncCoordinator(
                 shareWater = cached.shareWater,
                 shareBodyMetrics = cached.shareBodyMetrics,
                 shareActivityStatus = cached.shareActivityStatus,
+                shareMeals = cached.shareMeals,
             )
         } else {
             PrivacyConsentSettings()

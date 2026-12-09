@@ -361,4 +361,17 @@ object DatabaseMigrations {
             }
         }
     }
+
+    val MIGRATION_4_5_STATEMENTS: List<String> = listOf(
+        "ALTER TABLE social_profiles ADD COLUMN shareMeals INTEGER NOT NULL DEFAULT 1",
+        "ALTER TABLE shared_results ADD COLUMN mealsJson TEXT NOT NULL DEFAULT '[]'",
+    )
+
+    val MIGRATION_4_5: Migration = object : Migration(4, 5) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            MIGRATION_4_5_STATEMENTS.forEach { sql ->
+                db.execSQL(sql)
+            }
+        }
+    }
 }

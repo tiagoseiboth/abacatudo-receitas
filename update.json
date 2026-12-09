@@ -1,17 +1,16 @@
 {
-  "versionCode": 10,
-  "versionName": "2.3.0",
-  "tag": "v2.3.0",
-  "publishedAt": "2026-12-09T04:57:47Z",
-  "apkUrl": "https://github.com/tiagoseiboth/abacatudo-receitas/releases/download/v2.3.0/abacatudo-receitas-v2.3.0.apk",
-  "apkSizeBytes": 17190592,
-  "apkSha256": "5c4f13bcf0e6a65a377181963336a11a769a916e49fa9eba1cf77baeec73ed3a",
-  "releaseUrl": "https://github.com/tiagoseiboth/abacatudo-receitas/releases/tag/v2.3.0",
+  "versionCode": 11,
+  "versionName": "2.4.0",
+  "tag": "v2.4.0",
+  "publishedAt": "2026-12-09T22:11:08Z",
+  "apkUrl": "https://github.com/tiagoseiboth/abacatudo-receitas/releases/download/v2.4.0/abacatudo-receitas-v2.4.0.apk",
+  "apkSizeBytes": 17256128,
+  "apkSha256": "1366df1afd28fa2cb32b34ec71ba0e601ee7db206b20bbf720bb8e3f28e364ba",
+  "releaseUrl": "https://github.com/tiagoseiboth/abacatudo-receitas/releases/tag/v2.4.0",
   "changelog": [
-    "Nova Agenda de Treinos com calendário visual e check-in por foto (≤ 300 KB, sem GPS EXIF)",
-    "Selos transparentes de check-in (Ao vivo, Galeria, Retroativo) e publicação de 1 foto em múltiplos grupos",
-    "Feed de treinos, desafios com meta/prazo, ranking de constância e streak dentro dos grupos privados",
-    "Chamar GymBro (treinos juntos com RSVP) e cobrança amigável (Cutucar) com limite diário anti-spam",
-    "Lembretes locais de treino nos dias agendados e card Treino × Dieta × Evolução no Histórico"
+    "Nova aba interna Refeições em Amigos para ver o que você e seus amigos comeram (café da manhã, almoço, jantar e lanches) com filtro por data e refeição",
+    "Botão Ver refeições nos cards de amigos e histórico diário expansível dentro dos grupos privados",
+    "Novo controle em Privacidade para ativar ou desativar o compartilhamento das refeições ingeridas, respeitando calorias e macros",
+    "Migration SQL aditiva 20261209180000_shared_meal_details.sql com sanitização no servidor e compatibilidade retroativa com o schema anterior"
   ]
 }

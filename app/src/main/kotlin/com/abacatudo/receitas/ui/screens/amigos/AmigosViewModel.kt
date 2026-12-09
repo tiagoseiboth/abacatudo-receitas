@@ -12,12 +12,14 @@ import com.abacatudo.receitas.data.repository.SocialRepository
 import com.abacatudo.receitas.domain.model.BlockedUserItem
 import com.abacatudo.receitas.domain.model.EmailInviteOutcome
 import com.abacatudo.receitas.domain.model.EmailInviteResult
+import com.abacatudo.receitas.domain.model.FriendDailyMealsItem
 import com.abacatudo.receitas.domain.model.FriendSummary
 import com.abacatudo.receitas.domain.model.FriendshipRequestItem
 import com.abacatudo.receitas.domain.model.GroupInviteItem
 import com.abacatudo.receitas.domain.model.GroupSummary
 import com.abacatudo.receitas.domain.model.InviteCodePreview
 import com.abacatudo.receitas.domain.model.InviteRelationshipState
+import com.abacatudo.receitas.domain.model.MealType
 import com.abacatudo.receitas.domain.model.NotificationPreferences
 import com.abacatudo.receitas.domain.model.PrivacyConsentSettings
 import com.abacatudo.receitas.domain.model.SocialNotificationItem
@@ -31,10 +33,12 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 /** Sub-abas internas da seção Amigos. */
 enum class AmigosSubTab(val labelPtBr: String) {
     FRIENDS("Amigos"),
+    MEALS("Refeições"),
     GROUPS("Grupos"),
     INVITES("Convites"),
     ALERTS("Alertas"),
@@ -60,6 +64,10 @@ data class AmigosUiState(
     val selectedSubTab: AmigosSubTab = AmigosSubTab.FRIENDS,
     val myProfile: SocialProfile? = null,
     val friends: List<FriendSummary> = emptyList(),
+    val mealFeedEntries: List<FriendDailyMealsItem> = emptyList(),
+    val todayIso: String = LocalDate.now().toString(),
+    val selectedMealsDate: String = LocalDate.now().toString(),
+    val selectedMealTypeFilter: MealType? = null,
     val incomingFriendRequests: List<FriendshipRequestItem> = emptyList(),
     val outgoingFriendRequests: List<FriendshipRequestItem> = emptyList(),
     val pendingEmailInvites: List<UserInviteItem> = emptyList(),
@@ -88,6 +96,15 @@ data class AmigosUiState(
 
     val unreadAlertsCount: Int
         get() = notifications.count { !it.isRead }
+
+    val mealsForSelectedDate: List<FriendDailyMealsItem>
+        get() = mealFeedEntries.filter { item ->
+            item.result.resultDate == selectedMealsDate &&
+                (selectedMealTypeFilter == null || item.result.meals.any { it.mealType == selectedMealTypeFilter })
+        }
+
+    val latestMealFeedDate: String?
+        get() = mealFeedEntries.maxOfOrNull { it.result.resultDate }
 }
 
 /** ViewModel da aba Amigos. */
@@ -95,9 +112,16 @@ class AmigosViewModel(
     private val socialRepository: SocialRepository,
     private val syncCoordinator: SocialSyncCoordinator? = null,
     private val realtimeClient: SupabaseRealtimeClient? = null,
+    private val todayProvider: () -> LocalDate = { LocalDate.now() },
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(AmigosUiState())
+    private val initialToday = todayProvider().toString()
+    private val _uiState = MutableStateFlow(
+        AmigosUiState(
+            todayIso = initialToday,
+            selectedMealsDate = initialToday,
+        ),
+    )
     val uiState: StateFlow<AmigosUiState> = _uiState.asStateFlow()
 
     private var hasInitializedConfigInputs = false
@@ -123,6 +147,7 @@ class AmigosViewModel(
                     if (shouldSeedInputs) {
                         hasInitializedConfigInputs = true
                     }
+                    val currentToday = todayProvider().toString()
                     state.copy(
                         isLoading = false,
                         isSupabaseConfigured = data.config.isConfigured,
@@ -133,6 +158,8 @@ class AmigosViewModel(
                         userEmail = data.session?.email.orEmpty(),
                         myProfile = data.myProfile,
                         friends = data.friends,
+                        mealFeedEntries = data.mealFeedEntries,
+                        todayIso = currentToday,
                         incomingFriendRequests = data.incomingFriendRequests,
                         outgoingFriendRequests = data.outgoingFriendRequests,
                         pendingEmailInvites = data.pendingEmailInvites,
@@ -152,6 +179,25 @@ class AmigosViewModel(
 
     fun selectSubTab(tab: AmigosSubTab) {
         _uiState.update { it.copy(selectedSubTab = tab, feedbackMessage = null, errorMessage = null) }
+    }
+
+    fun selectMealsDate(isoDate: String) {
+        val parsed = runCatching { LocalDate.parse(isoDate) }.getOrNull() ?: return
+        val maxDate = todayProvider()
+        val clamped = if (parsed.isAfter(maxDate)) maxDate else parsed
+        _uiState.update { it.copy(selectedMealsDate = clamped.toString()) }
+    }
+
+    fun shiftMealsDate(deltaDays: Long) {
+        val current = runCatching { LocalDate.parse(_uiState.value.selectedMealsDate) }.getOrNull() ?: todayProvider()
+        val maxDate = todayProvider()
+        val target = current.plusDays(deltaDays)
+        val clamped = if (target.isAfter(maxDate)) maxDate else target
+        _uiState.update { it.copy(selectedMealsDate = clamped.toString()) }
+    }
+
+    fun selectMealTypeFilter(mealType: MealType?) {
+        _uiState.update { it.copy(selectedMealTypeFilter = mealType) }
     }
 
     fun onSupabaseUrlChange(value: String) {

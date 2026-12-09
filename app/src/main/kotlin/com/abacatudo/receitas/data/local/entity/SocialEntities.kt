@@ -1,5 +1,6 @@
 package com.abacatudo.receitas.data.local.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -22,6 +23,7 @@ data class SocialProfileCacheEntity(
     val notificationPrefsJson: String,
     val lastActiveAtIso: String,
     val updatedAtIso: String,
+    @ColumnInfo(defaultValue = "1") val shareMeals: Boolean = true,
 )
 
 /** Cache local de amizades ativas. */
@@ -162,6 +164,7 @@ data class SharedResultCacheEntity(
     val goalsMetCount: Int,
     val goalsEvaluatedCount: Int,
     val updatedAtEpochMs: Long,
+    @ColumnInfo(defaultValue = "'[]'") val mealsJson: String = "[]",
 )
 
 /** Cache local das notificações internas sociais do usuário. */
